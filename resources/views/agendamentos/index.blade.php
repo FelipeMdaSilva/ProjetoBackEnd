@@ -16,6 +16,9 @@
 
 @section('conteudo')
     <section class="listing" aria-labelledby="list-title">
+        @error('status')
+            <p class="notice notice-error" role="alert">{{ $message }}</p>
+        @enderror
         <div class="listing-header">
             <div>
                 <h2 id="list-title">Agendamentos</h2>
@@ -54,6 +57,15 @@
                             </div>
                             <span class="badge" data-status="{{ $agendamento->status }}">{{ $nomesStatus[$agendamento->status] }}</span>
                             <strong class="price">R$ {{ number_format((float) $agendamento->valor_total, 2, ',', '.') }}</strong>
+                            @if (in_array($agendamento->status, ['pendente', 'confirmado'], true))
+                                <form method="POST" action="{{ route('agendamentos.update', ['agendamento' => $agendamento->id] + request()->only(['status', 'busca', 'data', 'page'])) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <input type="hidden" name="voltar_agenda" value="1">
+                                    <input type="hidden" name="status" value="{{ $agendamento->status === 'pendente' ? 'confirmado' : 'concluido' }}">
+                                    <button type="submit">{{ $agendamento->status === 'pendente' ? 'Confirmar' : 'Concluir' }}</button>
+                                </form>
+                            @endif
                             <a class="button button-secondary" href="{{ route('agendamentos.show', $agendamento->id) }}"
                                aria-label="Ver agendamento de {{ $agendamento->pet->nome }}">Ver detalhes <span aria-hidden="true">→</span></a>
                         </li>

@@ -92,6 +92,10 @@ class AgendamentoController extends Controller
             $agendamento->update(['status' => $status]);
         });
 
-        return redirect()->route('agendamentos.show', $id)->with('sucesso', 'Status atualizado com sucesso.');
+        $destino = $request->boolean('voltar_agenda')
+            ? redirect()->route('agendamentos.index', array_intersect_key($request->query(), array_flip(['status', 'busca', 'data', 'page'])))
+            : redirect()->route('agendamentos.show', $id);
+
+        return $destino->with('sucesso', 'Status atualizado com sucesso.');
     }
 }

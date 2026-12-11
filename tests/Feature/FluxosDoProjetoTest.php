@@ -119,6 +119,24 @@ class FluxosDoProjetoTest extends TestCase
         $this->getJson('/api/pets')->assertUnauthorized();
     }
 
+    public function test_acoes_da_agenda_respeitam_as_transicoes_de_status(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $agendamento = Agendamento::factory()->create(['status' => 'pendente']);
+        $agenda = route('agendamentos.index', ['status' => 'pendente']);
+        $atualizar = route('agendamentos.update', ['agendamento' => $agendamento->id, 'status' => 'pendente']);
+
+        $this->get($agenda)->assertSee('Confirmar');
+        $this->patch($atualizar, ['status' => 'concluido', 'voltar_agenda' => '1'])->assertSessionHasErrors('status');
+        $this->assertSame('pendente', $agendamento->refresh()->status);
+
+        $this->patch($atualizar, ['status' => 'confirmado', 'voltar_agenda' => '1'])->assertRedirect($agenda);
+        $this->assertSame('confirmado', $agendamento->refresh()->status);
+        $this->get(route('agendamentos.index', ['status' => 'confirmado']))->assertSee('Concluir');
+        $this->patch($atualizar, ['status' => 'concluido', 'voltar_agenda' => '1'])->assertRedirect($agenda);
+        $this->assertSame('concluido', $agendamento->refresh()->status);
+    }
+
     public function test_agenda_compartilha_regras_entre_painel_e_api(): void
     {
         $usuario = User::factory()->create();
