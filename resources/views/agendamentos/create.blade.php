@@ -58,51 +58,54 @@
             </div>
         </section>
 
-        <section class="booking-step" id="itens-agendamento" aria-labelledby="escolha-itens">
-            <h2 id="escolha-itens"><span class="step-number" aria-hidden="true">2</span> Itens do atendimento</h2>
+        <div class="booking-selection">
+            <aside class="booking-summary" aria-labelledby="resumo-atendimento">
+                <h2 id="resumo-atendimento">Estimativa</h2>
+                <dl aria-live="polite" aria-atomic="true">
+                    <div><dt>Total</dt><dd id="total-estimado">R$ 0,00</dd></div>
+                    <div><dt>Duração dos serviços</dt><dd id="duracao-estimada">0 min</dd></div>
+                </dl>
+            </aside>
 
-            @foreach (['servico' => 'Serviços', 'produto' => 'Produtos'] as $tipo => $grupo)
-                @if ($itens->contains('tipo', $tipo))
-                    <fieldset>
-                        <legend>{{ $grupo }}</legend>
-                        <p>{{ $tipo === 'servico' ? 'Selecione pelo menos um serviço.' : 'Adicione produtos, se precisar.' }}</p>
-                        @foreach ($itens->where('tipo', $tipo) as $item)
-                            <label>
-                                <input type="checkbox" name="itens[]" value="{{ $item->id }}"
-                                       data-preco="{{ $item->preco }}" data-duracao="{{ $item->duracao_minutos ?? 0 }}"
-                                       @checked(in_array($item->id, (array) old('itens', [])))>
-                                <span>
-                                    <strong>{{ $item->nome }}</strong>
-                                    <small>
-                                        R$ {{ number_format((float) $item->preco, 2, ',', '.') }}
-                                        @if ($tipo === 'servico') · {{ $item->duracao_minutos }} min @endif
-                                    </small>
-                                </span>
-                            </label>
-                        @endforeach
-                    </fieldset>
-                @endif
-            @endforeach
+            <section class="booking-step" id="itens-agendamento" aria-labelledby="escolha-itens">
+                <h2 id="escolha-itens"><span class="step-number" aria-hidden="true">2</span> Itens do atendimento</h2>
 
-            @error('itens')
-                <p role="alert">{{ $message }}</p>
-            @enderror
-            @foreach ($errors->get('itens.*') as $mensagens)
-                <p role="alert">{{ $mensagens[0] }}</p>
-            @endforeach
-        </section>
+                @foreach (['servico' => 'Serviços', 'produto' => 'Produtos'] as $tipo => $grupo)
+                    @if ($itens->contains('tipo', $tipo))
+                        <fieldset>
+                            <legend>{{ $grupo }}</legend>
+                            <p>{{ $tipo === 'servico' ? 'Selecione pelo menos um serviço.' : 'Adicione produtos, se precisar.' }}</p>
+                            @foreach ($itens->where('tipo', $tipo) as $item)
+                                <label>
+                                    <input type="checkbox" name="itens[]" value="{{ $item->id }}"
+                                           data-preco="{{ $item->preco }}" data-duracao="{{ $item->duracao_minutos ?? 0 }}"
+                                           @checked(in_array($item->id, (array) old('itens', [])))>
+                                    <span>
+                                        <strong>{{ $item->nome }}</strong>
+                                        <small>
+                                            R$ {{ number_format((float) $item->preco, 2, ',', '.') }}
+                                            @if ($tipo === 'servico') · {{ $item->duracao_minutos }} min @endif
+                                        </small>
+                                    </span>
+                                </label>
+                            @endforeach
+                        </fieldset>
+                    @endif
+                @endforeach
 
-        <section class="booking-step booking-summary" aria-labelledby="resumo-atendimento">
-            <h2 id="resumo-atendimento"><span class="step-number" aria-hidden="true">3</span> Confira a estimativa</h2>
-            <dl aria-live="polite">
-                <div><dt>Total estimado</dt><dd id="total-estimado">R$ 0,00</dd></div>
-                <div><dt>Duração dos serviços</dt><dd id="duracao-estimada">0 min</dd></div>
-            </dl>
-            <div class="booking-actions">
-                <button type="submit" @disabled($pets->isEmpty() || !$itens->contains('tipo', 'servico'))>Agendar</button>
-                <a class="button button-secondary" href="{{ route('agendamentos.index') }}">Voltar para a agenda</a>
-            </div>
-        </section>
+                @error('itens')
+                    <p role="alert">{{ $message }}</p>
+                @enderror
+                @foreach ($errors->get('itens.*') as $mensagens)
+                    <p role="alert">{{ $mensagens[0] }}</p>
+                @endforeach
+            </section>
+        </div>
+
+        <div class="booking-actions">
+            <button type="submit" @disabled($pets->isEmpty() || !$itens->contains('tipo', 'servico'))>Agendar</button>
+            <a class="button button-secondary" href="{{ route('agendamentos.index') }}">Voltar para a agenda</a>
+        </div>
     </form>
 
     <script>

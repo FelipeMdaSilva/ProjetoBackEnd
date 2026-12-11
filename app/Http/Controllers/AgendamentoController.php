@@ -26,8 +26,20 @@ class AgendamentoController extends Controller
             $consulta->where('status', $status);
         }
 
+        $hoje = today();
+        $agendamentos = $consulta
+            ->orderByRaw('case when inicio >= ? then 0 else 1 end', [$hoje])
+            ->orderByRaw('case when inicio >= ? then inicio end asc', [$hoje])
+            ->orderByRaw('case when inicio < ? then inicio end desc', [$hoje])
+            ->orderBy('id')
+            ->paginate(10)
+            ->withQueryString();
+
         return view('agendamentos.index', [
-            'agendamentos' => $consulta->orderByDesc('inicio')->orderByDesc('id')->paginate(10)->withQueryString(),
+            'agendamentos' => $agendamentos,
+            'agendamentosPorDia' => $agendamentos->getCollection()->groupBy(fn (Agendamento $agendamento) => $agendamento->inicio->toDateString()),
+            'hoje' => $hoje,
+            'amanha' => $hoje->copy()->addDay(),
             'status' => $status,
             'nomesStatus' => Agendamento::STATUS,
         ]);

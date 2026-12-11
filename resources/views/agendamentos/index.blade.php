@@ -21,7 +21,6 @@
                 <h2 id="list-title">Agendamentos</h2>
                 <p>{{ $agendamentos->total() }} {{ $agendamentos->total() === 1 ? 'atendimento encontrado' : 'atendimentos encontrados' }}</p>
             </div>
-
         </div>
 
         <nav class="status-filters" aria-label="Filtrar agendamentos por status">
@@ -33,33 +32,42 @@
             @endforeach
         </nav>
 
-        <ul class="record-list">
-            @forelse ($agendamentos as $agendamento)
-                <li class="record appointment">
-                    <div class="date-tile" aria-hidden="true">
-                        <strong>{{ $agendamento->inicio->format('d') }}</strong>
-                        <span>{{ $agendamento->inicio->locale('pt_BR')->translatedFormat('M') }}</span>
-                    </div>
-                    <div class="record-main">
-                        <strong>{{ $agendamento->pet->nome }}</strong>
-                        <span>{{ $agendamento->bancada->nome }} <span aria-hidden="true">·</span>
-                            <time datetime="{{ $agendamento->inicio->toIso8601String() }}">{{ $agendamento->inicio->format('d/m/Y') }} às {{ $agendamento->inicio->format('H:i') }}</time>
-                        </span>
-                    </div>
-                    <span class="badge" data-status="{{ $agendamento->status }}">{{ $nomesStatus[$agendamento->status] }}</span>
-                    <strong class="price">R$ {{ number_format((float) $agendamento->valor_total, 2, ',', '.') }}</strong>
-                    <a class="button button-secondary" href="{{ route('agendamentos.show', $agendamento->id) }}"
-                       aria-label="Ver agendamento de {{ $agendamento->pet->nome }}">Ver detalhes <span aria-hidden="true">→</span></a>
-                </li>
-            @empty
-                <li class="empty-state">
-                    Nenhum agendamento encontrado.
-                    @if ($status !== '')
-                        <a href="{{ route('agendamentos.index') }}">Limpar filtro</a>
+        @forelse ($agendamentosPorDia as $data => $atendimentos)
+            @php($dia = $atendimentos->first()->inicio)
+            <section class="agenda-day" aria-labelledby="dia-{{ $data }}">
+                <h3 id="dia-{{ $data }}">
+                    @if ($data === $hoje->toDateString())
+                        Hoje <span>· {{ $dia->format('d/m/Y') }}</span>
+                    @elseif ($data === $amanha->toDateString())
+                        Amanhã <span>· {{ $dia->format('d/m/Y') }}</span>
+                    @else
+                        {{ $dia->locale('pt_BR')->translatedFormat('l') }} <span>· {{ $dia->format('d/m/Y') }}</span>
                     @endif
-                </li>
-            @endforelse
-        </ul>
+                </h3>
+                <ul class="record-list">
+                    @foreach ($atendimentos as $agendamento)
+                        <li class="record appointment">
+                            <time class="time-tile" datetime="{{ $agendamento->inicio->toIso8601String() }}">{{ $agendamento->inicio->format('H:i') }}</time>
+                            <div class="record-main">
+                                <strong>{{ $agendamento->pet->nome }}</strong>
+                                <span>{{ $agendamento->bancada->nome }}</span>
+                            </div>
+                            <span class="badge" data-status="{{ $agendamento->status }}">{{ $nomesStatus[$agendamento->status] }}</span>
+                            <strong class="price">R$ {{ number_format((float) $agendamento->valor_total, 2, ',', '.') }}</strong>
+                            <a class="button button-secondary" href="{{ route('agendamentos.show', $agendamento->id) }}"
+                               aria-label="Ver agendamento de {{ $agendamento->pet->nome }}">Ver detalhes <span aria-hidden="true">→</span></a>
+                        </li>
+                    @endforeach
+                </ul>
+            </section>
+        @empty
+            <div class="empty-state">
+                <p>Nenhum agendamento encontrado.</p>
+                @if ($status !== '')
+                    <a href="{{ route('agendamentos.index') }}">Limpar filtro</a>
+                @endif
+            </div>
+        @endforelse
 
         {{ $agendamentos->links('layouts.pagination') }}
     </section>
