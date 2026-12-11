@@ -3,12 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#4d2b90">
+    <meta name="theme-color" content="#382417">
     <title>@yield('titulo') | Patinhas Felizes</title>
     <link rel="stylesheet" href="{{ asset('patinhas/painel.css') }}">
 </head>
 <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <div class="page-paws" aria-hidden="true">
+        <div class="paw-trail">
+            <span class="brand-mark"><i></i></span>
+            <span class="brand-mark"><i></i></span>
+            <span class="brand-mark"><i></i></span>
+        </div>
+        <div class="paw-trail">
+            <span class="brand-mark"><i></i></span>
+            <span class="brand-mark"><i></i></span>
+            <span class="brand-mark"><i></i></span>
+        </div>
+    </div>
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="{{ route('agendamentos.index') }}">
