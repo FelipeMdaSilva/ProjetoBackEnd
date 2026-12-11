@@ -4,10 +4,7 @@
 
 @section('cabecalho')
     <div class="page-heading heading-with-action">
-        <div>
-            <h1>Produtos e serviços</h1>
-            <p>Organize o catálogo disponível para os atendimentos.</p>
-        </div>
+        <h1>Produtos e serviços</h1>
         <a class="button button-primary" href="{{ route('catalogo.create') }}"><span aria-hidden="true">+</span> Novo item</a>
     </div>
 @endsection
