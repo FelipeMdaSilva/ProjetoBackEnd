@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#51367a">
+    <meta name="theme-color" content="#4d2b90">
     <title>@yield('titulo') | Patinhas Felizes</title>
     <link rel="stylesheet" href="{{ asset('patinhas/painel.css') }}">
 </head>
