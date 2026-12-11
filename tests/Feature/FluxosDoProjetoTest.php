@@ -180,6 +180,19 @@ class FluxosDoProjetoTest extends TestCase
             ]]]);
     }
 
+    public function test_catalogo_filtra_produtos_ativos_e_inativos(): void
+    {
+        $this->actingAs(User::factory()->create());
+        ItemCatalogo::factory()->create(['nome' => 'Bola verde', 'status' => 'ativo']);
+        ItemCatalogo::factory()->create(['nome' => 'Coleira azul', 'status' => 'inativo']);
+        ItemCatalogo::factory()->servico()->create(['nome' => 'Banho simples', 'status' => 'ativo']);
+
+        $this->get(route('catalogo.index', ['tipo' => 'produto', 'status' => 'ativo']))
+            ->assertOk()->assertSee('Bola verde')->assertDontSee('Coleira azul')->assertDontSee('Banho simples');
+        $this->get(route('catalogo.index', ['tipo' => 'produto', 'status' => 'inativo']))
+            ->assertOk()->assertSee('Coleira azul')->assertDontSee('Bola verde');
+    }
+
     public function test_agenda_compartilha_regras_entre_painel_e_api(): void
     {
         $usuario = User::factory()->create();

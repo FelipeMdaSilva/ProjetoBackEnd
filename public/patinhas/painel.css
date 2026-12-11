@@ -127,8 +127,8 @@ form p [role="alert"], form label + [role="alert"] { display: block; margin-top:
 .time-tile { flex: 0 0 60px; padding: .55rem .25rem; border-radius: 9px; background: var(--highlight); color: var(--marrom-escuro); text-align: center; font-size: .9rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .badge { width: max-content; padding: .42rem .7rem; border-radius: 99px; background: var(--highlight); color: var(--marrom-escuro); font-size: .74rem; font-weight: 800; }
 .badge[data-status="pendente"] { background: #fff0cc; color: #744800; }
-.badge[data-status="confirmado"] { background: #e4f6eb; color: #1c6444; }
-.badge[data-status="cancelado"] { background: #fce7ec; color: #952444; }
+.badge:is([data-status="confirmado"], [data-status="ativo"]) { background: #e4f6eb; color: #1c6444; }
+.badge:is([data-status="cancelado"], [data-status="inativo"]) { background: #fce7ec; color: #952444; }
 .price { white-space: nowrap; font-size: .93rem; }
 .empty-state { color: var(--muted); padding: 1.75rem; text-align: center; }
 .empty-state a { display: block; margin-top: .5rem; }

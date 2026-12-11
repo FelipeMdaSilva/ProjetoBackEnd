@@ -15,10 +15,15 @@ class ItemCatalogoController extends Controller
         $tipo = $request->string('tipo')->toString();
         $categoria = $request->string('categoria')->toString();
         $ordem = $request->string('ordem')->toString();
+        $status = $request->string('status')->toString();
         $consulta = ItemCatalogo::query();
 
         if (in_array($tipo, ['produto', 'servico'], true)) {
             $consulta->where('tipo', $tipo);
+        }
+
+        if (in_array($status, ['ativo', 'inativo'], true)) {
+            $consulta->where('status', $status);
         }
 
         if ($categoria !== '') {
@@ -41,6 +46,7 @@ class ItemCatalogoController extends Controller
             'tipo' => $tipo,
             'categoria' => $categoria,
             'ordem' => $ordem,
+            'status' => $status,
         ]);
     }
 
