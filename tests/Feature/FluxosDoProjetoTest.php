@@ -6,6 +6,7 @@ use App\Models\Agendamento;
 use App\Models\Bancada;
 use App\Models\ItemCatalogo;
 use App\Models\Pet;
+use App\Models\Tutor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -46,6 +47,30 @@ class FluxosDoProjetoTest extends TestCase
         $this->getJson('/api/pets')->assertUnauthorized();
         $this->post('/logout')->assertRedirect(route('login'));
         $this->assertGuest();
+    }
+
+    public function test_telefone_do_tutor_exige_ddd_e_numero_no_cadastro_e_na_edicao(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $dados = ['nome' => 'Tutor de teste'];
+
+        foreach (['abc', '98765-4321', '(11) 123-4567', '(11 98765-4321'] as $telefone) {
+            $this->post(route('tutores.store'), $dados + ['telefone' => $telefone])
+                ->assertSessionHasErrors('telefone');
+        }
+
+        $this->assertDatabaseMissing('tutores', $dados);
+
+        foreach (['11987654321', '(11) 98765-4321', '+55 (11) 3456-7890'] as $telefone) {
+            $this->post(route('tutores.store'), $dados + ['telefone' => $telefone])
+                ->assertRedirect(route('tutores.index'));
+            $this->assertDatabaseHas('tutores', $dados + ['telefone' => $telefone]);
+        }
+
+        $tutor = Tutor::where('telefone', '11987654321')->firstOrFail();
+        $this->put(route('tutores.update', $tutor), $dados + ['telefone' => 'abc'])
+            ->assertSessionHasErrors('telefone');
+        $this->assertSame('11987654321', $tutor->refresh()->telefone);
     }
 
     public function test_comando_cria_usuario_com_senha_hasheada(): void

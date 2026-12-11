@@ -15,7 +15,7 @@ class TutorRequest extends FormRequest
     {
         return [
             'nome' => 'required|string|max:120',
-            'telefone' => 'required|string|max:20',
+            'telefone' => ['bail', 'required', 'string', 'max:20', 'regex:/\A(?:\+?55[ -]?)?(?:\([1-9][0-9]\)|[1-9][0-9])[ -]?[0-9]{4,5}[ -]?[0-9]{4}\z/'],
         ];
     }
 
@@ -24,6 +24,7 @@ class TutorRequest extends FormRequest
         return [
             'required' => 'Preencha o campo :attribute.',
             'string' => 'O campo :attribute deve ser um texto.',
+            'telefone.regex' => 'Informe um telefone com DDD e 8 ou 9 dígitos, como (11) 98765-4321.',
             'max' => 'O campo :attribute deve ter até :max caracteres.',
         ];
     }
