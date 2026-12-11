@@ -11,6 +11,7 @@ use App\Models\Pet;
 use App\Services\CriarAgendamento;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -70,6 +71,32 @@ class AgendamentoController extends Controller
             'busca' => $busca,
             'data' => $data,
         ]);
+    }
+
+    public function horariosOcupados(Request $request): JsonResponse
+    {
+        $dados = $request->validate([
+            'bancada_id' => ['required', 'integer', 'exists:bancadas,id'],
+            'data' => ['required', 'date_format:Y-m-d'],
+        ], [
+            'bancada_id.*' => 'Selecione uma bancada disponível.',
+            'data.*' => 'Informe uma data válida.',
+        ]);
+
+        $dia = Carbon::createFromFormat('!Y-m-d', $dados['data']);
+        $horarios = Agendamento::query()
+            ->where('bancada_id', $dados['bancada_id'])
+            ->where('status', '!=', 'cancelado')
+            ->where('inicio', '<', $dia->copy()->addDay())
+            ->where('fim', '>', $dia)
+            ->orderBy('inicio')
+            ->get(['inicio', 'fim'])
+            ->map(fn (Agendamento $agendamento) => [
+                'inicio' => $agendamento->inicio->format('d/m H:i'),
+                'fim' => $agendamento->fim->format('d/m H:i'),
+            ]);
+
+        return response()->json(['horarios' => $horarios]);
     }
 
     public function create(): View

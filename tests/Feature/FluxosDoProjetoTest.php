@@ -155,6 +155,31 @@ class FluxosDoProjetoTest extends TestCase
         }
     }
 
+    public function test_horarios_ocupados_consideram_bancada_e_sobreposicao_com_o_dia(): void
+    {
+        $bancada = Bancada::firstOrFail();
+        $dia = today()->addDays(5);
+        $url = route('agendamentos.horarios-ocupados', ['bancada_id' => $bancada->id, 'data' => $dia->toDateString()]);
+        $this->getJson($url)->assertUnauthorized();
+
+        Agendamento::factory()->for($bancada)->create([
+            'inicio' => $dia->copy()->subMinutes(30),
+            'fim' => $dia->copy()->addMinutes(30),
+        ]);
+        Agendamento::factory()->for($bancada)->create([
+            'inicio' => $dia->copy()->setHour(10), 'fim' => $dia->copy()->setHour(11), 'status' => 'cancelado',
+        ]);
+        Agendamento::factory()->for(Bancada::factory())->create([
+            'inicio' => $dia->copy()->setHour(10), 'fim' => $dia->copy()->setHour(11),
+        ]);
+
+        $this->actingAs(User::factory()->create())->getJson($url)->assertOk()
+            ->assertExactJson(['horarios' => [[
+                'inicio' => $dia->copy()->subMinutes(30)->format('d/m H:i'),
+                'fim' => $dia->copy()->addMinutes(30)->format('d/m H:i'),
+            ]]]);
+    }
+
     public function test_agenda_compartilha_regras_entre_painel_e_api(): void
     {
         $usuario = User::factory()->create();
