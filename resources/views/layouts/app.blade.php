@@ -60,7 +60,6 @@
 
     <footer class="site-footer">
         <span>Patinhas Felizes Pet Care</span>
-        @auth <span>Horários de São Paulo</span> @endauth
     </footer>
 </body>
 </html>
