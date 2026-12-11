@@ -1,0 +1,143 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Agendamento;
+use App\Models\Bancada;
+use App\Models\ItemCatalogo;
+use App\Models\Pet;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use RuntimeException;
+use Tests\TestCase;
+
+class FluxosDoProjetoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function beforeRefreshingDatabase(): void
+    {
+        $conexao = $this->app['db']->connection();
+        $banco = $conexao->getDatabaseName();
+
+        if ($conexao->getDriverName() === 'sqlite' && $banco === ':memory:') {
+            return;
+        }
+
+        if ($conexao->getDriverName() !== 'pgsql' || ! str_ends_with($banco, '_test')) {
+            throw new RuntimeException('Use SQLite em memória ou um banco PostgreSQL exclusivo terminado em _test.');
+        }
+    }
+
+    public function test_painel_exige_login_e_logout_encerra_a_sessao(): void
+    {
+        $senha = Str::password(24);
+        $usuario = User::factory()->create(['password' => $senha]);
+        $this->get('/pets')->assertRedirect(route('login'));
+        $this->get('/login')->assertOk()->assertSee('Entrar');
+        $this->post('/login', ['email' => $usuario->email, 'password' => Str::random(24)])
+            ->assertSessionHasErrors('email');
+        $this->post('/login', ['email' => $usuario->email, 'password' => $senha])
+            ->assertRedirect(route('pets.index'));
+        $this->assertAuthenticatedAs($usuario);
+        $this->get('/pets')->assertOk();
+        $this->getJson('/api/pets')->assertUnauthorized();
+        $this->post('/logout')->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
+    public function test_comando_cria_usuario_com_senha_hasheada(): void
+    {
+        $senha = Str::password(24);
+        $email = 'equipe@example.test';
+
+        $this->artisan('app:criar-usuario')
+            ->expectsQuestion('Nome', 'Equipe Teste')
+            ->expectsQuestion('E-mail', $email)
+            ->expectsQuestion('Senha (pelo menos 8 caracteres)', $senha)
+            ->expectsQuestion('Confirme a senha', $senha)
+            ->assertSuccessful();
+
+        $usuario = User::where('email', $email)->firstOrFail();
+        $this->assertNotSame($senha, $usuario->password);
+        $this->assertTrue(Hash::check($senha, $usuario->password));
+    }
+
+    public function test_token_bearer_permite_consultar_e_pode_ser_revogado(): void
+    {
+        $senha = Str::password(24);
+        $usuario = User::factory()->create(['password' => $senha]);
+        $pet = Pet::factory()->create();
+        $item = ItemCatalogo::factory()->create();
+        $inativo = ItemCatalogo::factory()->create(['status' => 'inativo']);
+
+        $this->getJson('/api/pets')->assertUnauthorized();
+        $this->postJson('/api/login', ['email' => $usuario->email, 'password' => Str::random(24)])
+            ->assertUnauthorized();
+
+        $token = $this->postJson('/api/login', ['email' => $usuario->email, 'password' => $senha])
+            ->assertOk()->assertJsonPath('token_type', 'Bearer')->json('token');
+
+        $this->withToken($token);
+        $this->getJson('/api/pets')->assertOk()->assertJsonPath('data.0.id', $pet->id);
+        $this->getJson('/api/pets/'.$pet->id)->assertOk()->assertJsonPath('data.tutor.nome', $pet->tutor->nome);
+        $this->getJson('/api/pets/0')->assertNotFound()
+            ->assertExactJson(['message' => 'Recurso não encontrado.']);
+        $this->getJson('/api/catalogo')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/catalogo/'.$item->id)->assertOk()->assertJsonPath('data.id', $item->id);
+        $this->getJson('/api/catalogo/'.$inativo->id)->assertNotFound();
+        $this->getJson('/api/bancadas')->assertOk()->assertJsonCount(2, 'data');
+        $this->postJson('/api/logout')->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/pets')->assertUnauthorized();
+    }
+
+    public function test_agenda_compartilha_regras_entre_painel_e_api(): void
+    {
+        $usuario = User::factory()->create();
+        $pet = Pet::factory()->create();
+        $bancada = Bancada::firstOrFail();
+        $servico = ItemCatalogo::factory()->servico()->create(['preco' => '45.00', 'duracao_minutos' => 40]);
+        $produto = ItemCatalogo::factory()->create(['preco' => '59.90']);
+        $inicio = now()->addDay()->setTime(14, 0);
+        $dados = [
+            'pet_id' => $pet->id,
+            'bancada_id' => $bancada->id,
+            'inicio' => $inicio->format('Y-m-d\TH:i'),
+            'itens' => [$servico->id, $produto->id],
+        ];
+
+        $token = $usuario->createToken('teste')->plainTextToken;
+        $this->withToken($token);
+        $this->call('POST', '/api/agendamentos', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_AUTHORIZATION' => 'Bearer '.$token,
+        ], '{"pet_id":')
+            ->assertBadRequest();
+        $this->postJson('/api/agendamentos', array_replace($dados, ['inicio' => now()->subDay()->format('Y-m-d\TH:i')]))
+            ->assertUnprocessable()->assertJsonValidationErrors('inicio');
+
+        $id = $this->postJson('/api/agendamentos', $dados)
+            ->assertCreated()->assertJsonPath('data.valor_total', '104.90')->assertJsonCount(2, 'data.itens')->json('data.id');
+        $this->getJson('/api/agendamentos')->assertOk()->assertJsonPath('data.0.id', $id);
+        $this->getJson('/api/agendamentos/'.$id)->assertOk()->assertJsonPath('data.fim', $inicio->copy()->addMinutes(40)->toIso8601String());
+
+        $outroPet = Pet::factory()->create();
+        $dadosSobrepostos = array_replace($dados, [
+            'pet_id' => $outroPet->id,
+            'inicio' => $inicio->copy()->addMinutes(10)->format('Y-m-d\TH:i'),
+        ]);
+
+        $this->postJson('/api/agendamentos', $dadosSobrepostos)
+            ->assertUnprocessable()->assertJsonValidationErrors('inicio');
+
+        $this->actingAs($usuario, 'web');
+        $this->post('/agendamentos', $dadosSobrepostos)->assertSessionHasErrors('inicio');
+        $this->get('/agendamentos/'.$id)->assertOk()->assertSee('104,90');
+        $this->patch('/agendamentos/'.$id, ['status' => 'cancelado'])->assertRedirect();
+        $this->assertSame('cancelado', Agendamento::findOrFail($id)->status);
+        $this->postJson('/api/agendamentos', $dadosSobrepostos)->assertCreated();
+    }
+}

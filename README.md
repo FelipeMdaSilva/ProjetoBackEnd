@@ -1,58 +1,85 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Patinhas Felizes Pet Care
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema web e API do projeto integrador do SENAI. O pet shop cadastra tutores, pets, produtos e serviços e organiza os atendimentos de banho e tosa.
 
-## About Laravel
+## O que o sistema faz
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- Cadastra, lista, busca, edita e exclui tutores e pets. Cada pet pertence a um tutor.
+- Mantém um catálogo de produtos e serviços, com estoque ou duração em minutos, conforme o tipo. A lista tem filtros por tipo e categoria e pode ser ordenada por preço.
+- Agenda um pet em uma bancada com pelo menos um serviço e produtos opcionais. A duração é a soma dos serviços e o preço é a soma dos itens. O agendamento guarda os preços praticados na reserva.
+- Impede horários passados e sobreposições para a mesma bancada ou o mesmo pet. A agenda usa o horário de São Paulo.
+- Acompanha o atendimento com os status pendente, confirmado, concluído e cancelado. O cancelamento libera o horário e mantém o histórico.
+- Protege o painel com login por sessão e a API com token Bearer do Laravel Sanctum.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Instalação
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Use PHP 8.3 ou superior com `pdo_pgsql`, Composer e PostgreSQL 16 ou superior. No Windows, `php --ini` mostra o arquivo `php.ini` ativo e `php -m` lista as extensões carregadas.
 
-## Learning Laravel
+Crie um banco PostgreSQL vazio chamado `patinhas_felizes` e, na raiz do projeto, execute:
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```powershell
+composer install
+Copy-Item .env.example .env
+php artisan key:generate
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+No `.env`, ajuste `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD` para sua instalação. Mantenha a senha no seu `.env`.
 
-## Contributing
+Em um **banco vazio de demonstração**, execute:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```powershell
+php artisan migrate:fresh --seed
+php artisan app:criar-usuario
+php artisan serve
+```
 
-## Code of Conduct
+O comando `migrate:fresh --seed` apaga as tabelas antes de recriá-las. Para atualizar um banco com dados existentes, use `php artisan migrate`. Para adicionar apenas os exemplos, execute `php artisan db:seed`.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+O comando `app:criar-usuario` pede nome, e-mail e uma senha que você escolhe. Use essa conta no [painel](http://127.0.0.1:8000/login) e na API. Para o HTML básico em Blade, basta o servidor do Artisan.
 
-## Security Vulnerabilities
+## API REST
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Use `Accept: application/json`. Envie `Content-Type: application/json` nas requisições com corpo. O login devolve um campo `token`, que deve ir no cabeçalho `Authorization: Bearer <token>` das demais chamadas. O token expira em oito horas e pode ser revogado em `POST /api/logout`.
 
-## License
+| Método | Rota | Resultado |
+| --- | --- | --- |
+| POST | `/api/login` | Valida `email` e `password` e emite um token |
+| POST | `/api/logout` | Revoga o token em uso |
+| GET | `/api/pets` | Lista pets paginados |
+| GET | `/api/pets/{id}` | Mostra os dados de um pet |
+| GET | `/api/catalogo` | Lista itens ativos paginados |
+| GET | `/api/catalogo/{id}` | Mostra um item ativo |
+| GET | `/api/bancadas` | Lista as bancadas |
+| GET | `/api/agendamentos` | Lista agendamentos paginados |
+| GET | `/api/agendamentos/{id}` | Mostra um agendamento e seus itens |
+| POST | `/api/agendamentos` | Cria um agendamento e devolve o registro em `data` |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Exemplo de corpo para criar um agendamento. Troque a data por um horário futuro e confirme os IDs nas consultas da API.
+
+```json
+{
+  "pet_id": 1,
+  "bancada_id": 1,
+  "inicio": "2030-05-20T14:00",
+  "itens": [2, 1]
+}
+```
+
+O campo `inicio` usa `AAAA-MM-DDTHH:mm` no horário de São Paulo. A lista `itens` deve conter IDs distintos e pelo menos um serviço ativo. O servidor calcula o preço e o término. As respostas usam 200 para consultas e login, 201 para criação, 400 para JSON inválido, 401 para autenticação inválida ou ausente, 404 para registro inexistente e 422 para falhas de validação, incluindo conflito de horário.
+
+## Teste com Postman
+
+1. Importe [a coleção](postman/Patinhas-Felizes.postman_collection.json).
+2. Preencha as variáveis `email` e `senha` localmente com a conta criada no Artisan. A coleção tem `base_url` igual a `http://127.0.0.1:8000`.
+3. Execute na ordem da coleção. O login guarda o token. As listagens preenchem os IDs, e a criação escolhe um horário futuro de São Paulo e guarda o ID retornado. Use o banco com os exemplos do seeder para que haja pet, produto, serviço e bancada.
+4. As requisições também verificam acesso sem token, consulta de registro inexistente, JSON inválido e tentativa de duplicar um horário. Use o banco de demonstração porque o teste cria um agendamento.
+
+Para a suíte automatizada, execute `php artisan test` com `pdo_sqlite` habilitado. Para testar com PostgreSQL, configure as variáveis `DB_CONNECTION=pgsql` e `DB_DATABASE` com um **banco exclusivo de testes cujo nome termina em `_test`**. A suíte recria as tabelas desse banco.
+
+## Roteiro de demonstração
+
+1. Entre no painel e cadastre um tutor e um pet.
+2. Mostre os filtros do catálogo e cadastre um serviço e um produto.
+3. Agende o pet com os dois itens. Confira preço e duração e tente reservar a mesma bancada no mesmo intervalo.
+4. Confirme ou cancele o atendimento e consulte o histórico.
+5. Gere o token no Postman e mostre uma consulta autenticada e a criação pela API.
