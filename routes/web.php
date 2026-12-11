@@ -1,7 +1,27 @@
 <?php
 
+use App\Http\Controllers\AgendamentoController;
+use App\Http\Controllers\ItemCatalogoController;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\PetController;
+use App\Http\Controllers\TutorController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::redirect('/', '/agendamentos');
+
+Route::middleware('guest')->group(function () {
+    Route::get('login', [LoginController::class, 'create'])->name('login');
+    Route::post('login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::resource('tutores', TutorController::class)->parameters(['tutores' => 'tutor'])->whereNumber('tutor');
+    Route::resource('pets', PetController::class)->whereNumber('pet');
+    Route::resource('catalogo', ItemCatalogoController::class)->parameters(['catalogo' => 'item'])->whereNumber('item');
+    Route::resource('agendamentos', AgendamentoController::class)
+        ->except('destroy')
+        ->parameters(['agendamentos' => 'agendamento'])
+        ->whereNumber('agendamento');
 });
