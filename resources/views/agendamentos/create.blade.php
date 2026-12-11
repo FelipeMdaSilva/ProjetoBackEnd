@@ -11,63 +11,77 @@
         <p>Antes de agendar, <a href="{{ route('catalogo.create') }}">cadastre um serviço ativo</a>.</p>
     @endif
 
-    <form method="POST" action="{{ route('agendamentos.store') }}">
+    <form class="booking-form" method="POST" action="{{ route('agendamentos.store') }}">
         @csrf
 
-        <p>
-            <label for="pet_id">Pet</label>
-            <select id="pet_id" name="pet_id">
-                <option value="">Selecione um pet</option>
-                @foreach ($pets as $pet)
-                    <option value="{{ $pet->id }}" @selected(old('pet_id') == $pet->id)>
-                        {{ $pet->nome }} — {{ $pet->tutor->nome }}
-                    </option>
-                @endforeach
-            </select>
-            @error('pet_id')
-                <span role="alert">{{ $message }}</span>
-            @enderror
-        </p>
+        <section class="booking-step" aria-labelledby="dados-atendimento">
+            <h2 id="dados-atendimento"><span class="step-number" aria-hidden="true">1</span> Dados do atendimento</h2>
+            <p>Selecione o pet, a bancada e o horário de início.</p>
+            <div class="booking-fields">
+                <p>
+                    <label for="pet_id">Pet</label>
+                    <select id="pet_id" name="pet_id">
+                        <option value="">Selecione um pet</option>
+                        @foreach ($pets as $pet)
+                            <option value="{{ $pet->id }}" @selected(old('pet_id') == $pet->id)>
+                                {{ $pet->nome }} — {{ $pet->tutor->nome }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('pet_id')
+                        <span role="alert">{{ $message }}</span>
+                    @enderror
+                </p>
 
-        <p>
-            <label for="bancada_id">Bancada</label>
-            <select id="bancada_id" name="bancada_id">
-                <option value="">Selecione uma bancada</option>
-                @foreach ($bancadas as $bancada)
-                    <option value="{{ $bancada->id }}" @selected(old('bancada_id') == $bancada->id)>
-                        {{ $bancada->nome }}
-                    </option>
-                @endforeach
-            </select>
-            @error('bancada_id')
-                <span role="alert">{{ $message }}</span>
-            @enderror
-        </p>
+                <p>
+                    <label for="bancada_id">Bancada</label>
+                    <select id="bancada_id" name="bancada_id">
+                        <option value="">Selecione uma bancada</option>
+                        @foreach ($bancadas as $bancada)
+                            <option value="{{ $bancada->id }}" @selected(old('bancada_id') == $bancada->id)>
+                                {{ $bancada->nome }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('bancada_id')
+                        <span role="alert">{{ $message }}</span>
+                    @enderror
+                </p>
 
-        <p>
-            <label for="inicio">Data e hora (São Paulo)</label>
-            <input type="datetime-local" id="inicio" name="inicio" value="{{ old('inicio') }}">
-            @error('inicio')
-                <span role="alert">{{ $message }}</span>
-            @enderror
-        </p>
+                <p>
+                    <label for="inicio">Data e hora (São Paulo)</label>
+                    <input type="datetime-local" id="inicio" name="inicio" value="{{ old('inicio') }}">
+                    @error('inicio')
+                        <span role="alert">{{ $message }}</span>
+                    @enderror
+                </p>
+            </div>
+        </section>
 
-        <fieldset id="itens-agendamento">
-            <legend>Itens do catálogo</legend>
-            <p>Escolha pelo menos um serviço. Produtos são opcionais.</p>
+        <section class="booking-step" id="itens-agendamento" aria-labelledby="escolha-itens">
+            <h2 id="escolha-itens"><span class="step-number" aria-hidden="true">2</span> Itens do atendimento</h2>
 
-            @foreach ($itens as $item)
-                <label>
-                    <input type="checkbox" name="itens[]" value="{{ $item->id }}"
-                           data-preco="{{ $item->preco }}" data-duracao="{{ $item->duracao_minutos ?? 0 }}"
-                           @checked(in_array($item->id, (array) old('itens', [])))>
-                    {{ $item->nome }} ({{ $item->tipo === 'servico' ? 'serviço' : 'produto' }})
-                    — R$ {{ number_format((float) $item->preco, 2, ',', '.') }}
-                    @if ($item->tipo === 'servico')
-                        — {{ $item->duracao_minutos }} min
-                    @endif
-                </label>
-                <br>
+            @foreach (['servico' => 'Serviços', 'produto' => 'Produtos'] as $tipo => $grupo)
+                @if ($itens->contains('tipo', $tipo))
+                    <fieldset>
+                        <legend>{{ $grupo }}</legend>
+                        <p>{{ $tipo === 'servico' ? 'Selecione pelo menos um serviço.' : 'Adicione produtos, se precisar.' }}</p>
+                        @foreach ($itens->where('tipo', $tipo) as $item)
+                            <label>
+                                <input type="checkbox" name="itens[]" value="{{ $item->id }}"
+                                       data-preco="{{ $item->preco }}" data-duracao="{{ $item->duracao_minutos ?? 0 }}"
+                                       @checked(in_array($item->id, (array) old('itens', [])))>
+                                <span>
+                                    <strong>{{ $item->nome }}</strong>
+                                    <small>
+                                        R$ {{ number_format((float) $item->preco, 2, ',', '.') }}
+                                        @if ($tipo === 'servico') · {{ $item->duracao_minutos }} min @endif
+                                    </small>
+                                </span>
+                            </label>
+                        @endforeach
+                    </fieldset>
+                @endif
             @endforeach
 
             @error('itens')
@@ -76,11 +90,19 @@
             @foreach ($errors->get('itens.*') as $mensagens)
                 <p role="alert">{{ $mensagens[0] }}</p>
             @endforeach
-        </fieldset>
+        </section>
 
-        <p aria-live="polite">Total estimado <strong id="total-estimado">R$ 0,00</strong> — <span id="duracao-estimada">0 min</span></p>
-        <button type="submit" @disabled($pets->isEmpty() || !$itens->contains('tipo', 'servico'))>Agendar</button>
-        <a href="{{ route('agendamentos.index') }}">Voltar</a>
+        <section class="booking-step booking-summary" aria-labelledby="resumo-atendimento">
+            <h2 id="resumo-atendimento"><span class="step-number" aria-hidden="true">3</span> Confira a estimativa</h2>
+            <dl aria-live="polite">
+                <div><dt>Total estimado</dt><dd id="total-estimado">R$ 0,00</dd></div>
+                <div><dt>Duração dos serviços</dt><dd id="duracao-estimada">0 min</dd></div>
+            </dl>
+            <div class="booking-actions">
+                <button type="submit" @disabled($pets->isEmpty() || !$itens->contains('tipo', 'servico'))>Agendar</button>
+                <a class="button button-secondary" href="{{ route('agendamentos.index') }}">Voltar para a agenda</a>
+            </div>
+        </section>
     </form>
 
     <script>
