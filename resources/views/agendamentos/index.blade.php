@@ -26,11 +26,28 @@
             </div>
         </div>
 
+        <form class="filters filters-card" method="GET" action="{{ route('agendamentos.index') }}">
+            @if (array_key_exists($status, $nomesStatus))
+                <input type="hidden" name="status" value="{{ $status }}">
+            @endif
+            <div>
+                <label for="busca">Pet ou tutor</label>
+                <input type="search" id="busca" name="busca" value="{{ $busca }}" maxlength="120">
+                @error('busca') <p role="alert">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label for="data">Data do atendimento</label>
+                <input type="date" id="data" name="data" value="{{ $data }}">
+                @error('data') <p role="alert">{{ $message }}</p> @enderror
+            </div>
+            <button class="button button-secondary" type="submit">Buscar</button>
+        </form>
+
         <nav class="status-filters" aria-label="Filtrar agendamentos por status">
-            <a href="{{ route('agendamentos.index') }}"
+            <a href="{{ route('agendamentos.index', request()->only(['busca', 'data'])) }}"
                @if (!array_key_exists($status, $nomesStatus)) aria-current="page" @endif>Todos</a>
             @foreach ($nomesStatus as $valor => $nome)
-                <a href="{{ route('agendamentos.index', ['status' => $valor]) }}" data-status="{{ $valor }}"
+                <a href="{{ route('agendamentos.index', ['status' => $valor] + request()->only(['busca', 'data'])) }}" data-status="{{ $valor }}"
                    @if ($status === $valor) aria-current="page" @endif>{{ $nome }}</a>
             @endforeach
         </nav>
@@ -53,7 +70,7 @@
                             <time class="time-tile" datetime="{{ $agendamento->inicio->toIso8601String() }}">{{ $agendamento->inicio->format('H:i') }}</time>
                             <div class="record-main">
                                 <strong>{{ $agendamento->pet->nome }}</strong>
-                                <span>{{ $agendamento->bancada->nome }}</span>
+                                <span>{{ $agendamento->pet->tutor->nome }} · {{ $agendamento->bancada->nome }}</span>
                             </div>
                             <span class="badge" data-status="{{ $agendamento->status }}">{{ $nomesStatus[$agendamento->status] }}</span>
                             <strong class="price">R$ {{ number_format((float) $agendamento->valor_total, 2, ',', '.') }}</strong>
@@ -75,8 +92,8 @@
         @empty
             <div class="empty-state">
                 <p>Nenhum agendamento encontrado.</p>
-                @if ($status !== '')
-                    <a href="{{ route('agendamentos.index') }}">Limpar filtro</a>
+                @if ($status !== '' || $busca !== '' || $data !== '')
+                    <a href="{{ route('agendamentos.index') }}">Limpar filtros</a>
                 @endif
             </div>
         @endforelse

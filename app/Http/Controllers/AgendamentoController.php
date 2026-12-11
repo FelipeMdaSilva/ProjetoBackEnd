@@ -10,8 +10,10 @@ use App\Models\ItemCatalogo;
 use App\Models\Pet;
 use App\Services\CriarAgendamento;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -20,7 +22,30 @@ class AgendamentoController extends Controller
     public function index(Request $request): View
     {
         $status = $request->string('status')->toString();
-        $consulta = Agendamento::with(['pet', 'bancada']);
+        $filtros = $request->validate([
+            'busca' => ['nullable', 'string', 'max:120'],
+            'data' => ['nullable', 'date_format:Y-m-d'],
+        ], [
+            'busca.string' => 'Informe um nome para buscar.',
+            'busca.max' => 'A busca pode ter até 120 caracteres.',
+            'data.date_format' => 'Informe uma data válida.',
+        ]);
+        $busca = $filtros['busca'] ?? '';
+        $data = $filtros['data'] ?? '';
+        $consulta = Agendamento::with(['pet.tutor', 'bancada']);
+
+        if ($busca !== '') {
+            $consulta->whereHas('pet', fn (Builder $pet) => $pet->where(
+                fn (Builder $nomes) => $nomes->whereLike('nome', '%'.$busca.'%')
+                    ->orWhereHas('tutor', fn (Builder $tutor) => $tutor->whereLike('nome', '%'.$busca.'%'))
+            ));
+        }
+
+        if ($data !== '') {
+            $inicioDoDia = Carbon::createFromFormat('!Y-m-d', $data);
+            $consulta->where('inicio', '>=', $inicioDoDia)
+                ->where('inicio', '<', $inicioDoDia->copy()->addDay());
+        }
 
         if (array_key_exists($status, Agendamento::STATUS)) {
             $consulta->where('status', $status);
@@ -42,6 +67,8 @@ class AgendamentoController extends Controller
             'amanha' => $hoje->copy()->addDay(),
             'status' => $status,
             'nomesStatus' => Agendamento::STATUS,
+            'busca' => $busca,
+            'data' => $data,
         ]);
     }
 

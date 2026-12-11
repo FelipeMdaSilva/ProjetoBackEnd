@@ -137,6 +137,24 @@ class FluxosDoProjetoTest extends TestCase
         $this->assertSame('concluido', $agendamento->refresh()->status);
     }
 
+    public function test_agenda_filtra_por_nome_do_pet_ou_tutor_e_por_data(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $tutor = Tutor::factory()->create(['nome' => 'Marina Teste']);
+        $pet = Pet::factory()->for($tutor)->create(['nome' => 'Bolinha']);
+        $dia = today()->addDay();
+        Agendamento::factory()->for($pet)->create(['inicio' => $dia->copy()->setHour(10)]);
+        Agendamento::factory()->for($pet)->create(['inicio' => $dia->copy()->addDay()->setHour(10)]);
+        $outro = Pet::factory()->create(['nome' => 'Outro pet']);
+        Agendamento::factory()->for($outro)->create(['inicio' => $dia->copy()->setHour(10)]);
+
+        foreach (['marina', 'bolinha'] as $busca) {
+            $this->get(route('agendamentos.index', ['busca' => $busca, 'data' => $dia->toDateString()]))
+                ->assertOk()->assertSee('1 atendimento encontrado')->assertSee('Bolinha')->assertSee('Marina Teste')
+                ->assertDontSee('Outro pet');
+        }
+    }
+
     public function test_agenda_compartilha_regras_entre_painel_e_api(): void
     {
         $usuario = User::factory()->create();
