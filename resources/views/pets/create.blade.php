@@ -12,7 +12,9 @@
 
         @include('pets.campos')
 
-        <button type="submit" @disabled($tutores->isEmpty())>Cadastrar</button>
-        <a href="{{ route('pets.index') }}">Cancelar</a>
+        <div class="record-actions">
+            <button type="submit" @disabled($tutores->isEmpty())>Cadastrar</button>
+            <a class="button button-secondary" href="{{ route('pets.index') }}">Cancelar</a>
+        </div>
     </form>
 @endsection

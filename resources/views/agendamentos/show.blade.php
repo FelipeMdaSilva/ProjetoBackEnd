@@ -3,7 +3,7 @@
 @section('titulo', 'Detalhes do agendamento')
 
 @section('conteudo')
-    <dl class="booking-details">
+    <dl class="record-details">
         <div>
             <dt>Pet</dt>
             <dd>{{ $agendamento->pet->nome }}</dd>
@@ -50,7 +50,7 @@
         <strong>R$ {{ number_format((float) $agendamento->valor_total, 2, ',', '.') }}</strong>
     </p>
 
-    <div class="booking-actions">
+    <div class="record-actions">
         @if ($agendamento->proximosStatus() !== [])
             <a class="button button-primary" href="{{ route('agendamentos.edit', $agendamento->id) }}">Alterar status ou cancelar</a>
         @endif

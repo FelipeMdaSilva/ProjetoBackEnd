@@ -3,11 +3,19 @@
 @section('titulo', 'Alterar status do agendamento')
 
 @section('conteudo')
-    <p><strong>Pet</strong> {{ $agendamento->pet->nome }}</p>
-    <p><strong>Status atual</strong> {{ $nomesStatus[$agendamento->status] }}</p>
+    <dl class="record-details two-columns">
+        <div>
+            <dt>Pet</dt>
+            <dd>{{ $agendamento->pet->nome }}</dd>
+        </div>
+        <div>
+            <dt>Status atual</dt>
+            <dd><span class="badge" data-status="{{ $agendamento->status }}">{{ $nomesStatus[$agendamento->status] }}</span></dd>
+        </div>
+    </dl>
 
     @if ($agendamento->proximosStatus() !== [])
-        <form method="POST" action="{{ route('agendamentos.update', $agendamento->id) }}">
+        <form id="status-form" method="POST" action="{{ route('agendamentos.update', $agendamento->id) }}">
             @csrf
             @method('PATCH')
 
@@ -22,12 +30,15 @@
             @error('status')
                 <p role="alert">{{ $message }}</p>
             @enderror
-
-            <button type="submit">Salvar status</button>
         </form>
     @else
         <p>O status deste agendamento é definitivo.</p>
     @endif
 
-    <a href="{{ route('agendamentos.show', $agendamento->id) }}">Voltar para os detalhes</a>
+    <div class="record-actions">
+        @if ($agendamento->proximosStatus() !== [])
+            <button type="submit" form="status-form">Salvar status</button>
+        @endif
+        <a class="button button-secondary" href="{{ route('agendamentos.show', $agendamento->id) }}">Voltar para os detalhes</a>
+    </div>
 @endsection

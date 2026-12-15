@@ -8,7 +8,9 @@
 
         @include('catalogo.campos')
 
-        <button type="submit">Cadastrar</button>
-        <a href="{{ route('catalogo.index') }}">Cancelar</a>
+        <div class="record-actions">
+            <button type="submit">Cadastrar</button>
+            <a class="button button-secondary" href="{{ route('catalogo.index') }}">Cancelar</a>
+        </div>
     </form>
 @endsection
