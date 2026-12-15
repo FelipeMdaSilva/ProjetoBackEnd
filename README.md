@@ -1,85 +1,223 @@
-# Patinhas Felizes Pet Care
+# 🐾 Patinhas Felizes Pet Care
 
-Sistema web e API do projeto integrador do SENAI. O pet shop cadastra tutores, pets, produtos e serviços e organiza os atendimentos de banho e tosa.
+Projeto integrador do SENAI para gerenciar um pet shop. Pelo painel, a equipe cadastra tutores e pets, organiza o catálogo e acompanha os atendimentos de banho e tosa. A API permite consultar os dados e criar reservas com as mesmas regras do painel.
 
-## O que o sistema faz
+[Instalação](#instalação) · [Primeiro atendimento](#primeiro-atendimento) · [Postman](#postman) · [API](#api) · [Código](#código) · [Testes](#testes) · [Dúvidas frequentes](#dúvidas-frequentes)
 
-- Cadastra, lista, busca, edita e exclui tutores e pets. Cada pet pertence a um tutor.
-- Mantém um catálogo de produtos e serviços, com estoque ou duração em minutos, conforme o tipo. A lista tem filtros por tipo e categoria e pode ser ordenada por preço.
-- Agenda um pet em uma bancada com pelo menos um serviço e produtos opcionais. A duração é a soma dos serviços e o preço é a soma dos itens. O agendamento guarda os preços praticados na reserva.
-- Impede horários passados e sobreposições para a mesma bancada ou o mesmo pet. A agenda usa o horário de São Paulo.
-- Acompanha o atendimento com os status pendente, confirmado, concluído e cancelado. O cancelamento libera o horário e mantém o histórico.
-- Protege o painel com login por sessão e a API com token Bearer do Laravel Sanctum.
+## O que você pode fazer
+
+| Área | Funcionalidades |
+| --- | --- |
+| Tutores | Cadastrar, buscar, editar e excluir responsáveis pelos pets. |
+| Pets | Cadastrar animais, associar cada um a um tutor e consultar seus dados. |
+| Catálogo | Cadastrar produtos com estoque e serviços com duração. Filtrar por tipo, categoria e status ativo ou inativo, além de ordenar por preço. |
+| Agenda | Buscar por pet, tutor ou data, consultar horários ocupados e acompanhar o status dos atendimentos. |
+
+Uma **bancada** é o espaço onde o pet recebe o atendimento. O banco começa com duas bancadas. Elas podem atender pets diferentes ao mesmo tempo.
 
 ## Instalação
 
-Use PHP 8.3 ou superior com `pdo_pgsql`, Composer e PostgreSQL 16 ou superior. No Windows, `php --ini` mostra o arquivo `php.ini` ativo e `php -m` lista as extensões carregadas.
+### 1. Confira os pré-requisitos
 
-Crie um banco PostgreSQL vazio chamado `patinhas_felizes` e, na raiz do projeto, execute:
+- Git e Composer 2.
+- PHP 8.3 ou superior com a extensão `pdo_pgsql` para conectar ao PostgreSQL.
+- PostgreSQL 16 ou superior em execução.
+- Para os testes locais, habilite também `pdo_sqlite`. Para testar a API com a coleção pronta, instale o Postman.
 
-```powershell
-composer install
-Copy-Item .env.example .env
-php artisan key:generate
+O projeto usa Laravel 13, Eloquent, Blade e Sanctum. Os estilos e scripts do painel estão em [public/patinhas](public/patinhas). Para abrir o painel, basta o servidor do Artisan.
+
+```sh
+php -v
+php -m
+composer --version
 ```
 
-No `.env`, ajuste `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` e `DB_PASSWORD` para sua instalação. Mantenha a senha no seu `.env`.
+### 2. Baixe o projeto
 
-Em um **banco vazio de demonstração**, execute:
+```sh
+git clone https://github.com/FelipeMdaSilva/ProjetoBackEnd.git
+cd ProjetoBackEnd
+git switch Daniel
+composer install
+```
 
-```powershell
-php artisan migrate:fresh --seed
+O comando `git switch Daniel` seleciona a versão documentada nesta branch. Para usar a branch padrão, pule essa linha. Se já baixou o projeto, execute `composer install` na pasta que contém o arquivo `artisan`.
+
+### 3. Configure o banco e o ambiente
+
+No pgAdmin, conecte-se ao servidor e abra a ferramenta de consulta em um banco existente, como `postgres`. Execute o comando abaixo uma única vez.
+
+```sql
+CREATE DATABASE patinhas_felizes;
+```
+
+Na pasta do projeto, crie o arquivo `.env` **somente se ele ainda não existir**. Escolha o comando do seu terminal.
+
+| Terminal | Comando |
+| --- | --- |
+| PowerShell | `Copy-Item .env.example .env` |
+| Prompt de Comando do Windows | `copy .env.example .env` |
+| Linux, macOS ou Git Bash | `cp .env.example .env` |
+
+Abra o `.env` e ajuste os dados de conexão. Preencha `DB_PASSWORD` com a senha do seu usuário do PostgreSQL.
+
+```dotenv
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=patinhas_felizes
+DB_USERNAME=postgres
+DB_PASSWORD=
+```
+
+Mantenha as credenciais no `.env` local. O arquivo compartilhado no Git é o [.env.example](.env.example).
+
+### 4. Prepare o primeiro acesso
+
+Em uma instalação nova, execute os comandos abaixo na ordem indicada.
+
+```sh
+php artisan key:generate
+php artisan migrate --seed
 php artisan app:criar-usuario
 php artisan serve
 ```
 
-O comando `migrate:fresh --seed` apaga as tabelas antes de recriá-las. Para atualizar um banco com dados existentes, use `php artisan migrate`. Para adicionar apenas os exemplos, execute `php artisan db:seed`.
+| Comando do Artisan | O que acontece |
+| --- | --- |
+| `key:generate` | Gera a chave da aplicação no novo `.env`. |
+| `migrate --seed` | Cria as tabelas e carrega dados de exemplo, incluindo um pet, um tutor, produtos e serviços. |
+| `app:criar-usuario` | Pede nome, e-mail e confirmação de uma senha de pelo menos 8 caracteres. A mesma conta dá acesso ao painel e à API. |
+| `serve` | Inicia o servidor local. Deixe o terminal aberto enquanto usa o sistema. |
 
-O comando `app:criar-usuario` pede nome, e-mail e uma senha que você escolhe. Use essa conta no [painel](http://127.0.0.1:8000/login) e na API. Para o HTML básico em Blade, basta o servidor do Artisan.
+Abra **[o painel de login](http://127.0.0.1:8000/login)** e entre com a conta criada. Se o terminal indicar outra porta, use a mesma porta no navegador e no Postman.
 
-## API REST
+**Nas próximas vezes**, inicie o PostgreSQL e execute `php artisan serve`. Após atualizar o projeto, rode `composer install` e `php artisan migrate` para aplicar dependências e migrations pendentes.
 
-Use `Accept: application/json`. Envie `Content-Type: application/json` nas requisições com corpo. O login devolve um campo `token`, que deve ir no cabeçalho `Authorization: Bearer <token>` das demais chamadas. O token expira em oito horas e pode ser revogado em `POST /api/logout`.
+> [!WARNING]
+> `php artisan migrate:fresh --seed` apaga todas as tabelas da conexão configurada e recria os exemplos. Use apenas em um banco descartável. Depois, crie novamente o usuário de acesso.
+
+## Primeiro atendimento
+
+1. Em **Tutores**, cadastre um responsável com telefone e DDD.
+2. Em **Pets**, cadastre a Luna e selecione o tutor que acabou de criar.
+3. No **Catálogo**, localize os três itens de exemplo abaixo e confira se estão ativos.
+4. Na **Agenda**, escolha a Luna, uma bancada livre e uma data futura às 14h. Selecione os três itens e salve.
+5. Abra o atendimento e confira o horário final, o total e o status inicial.
+
+| Item de exemplo | Duração | Preço |
+| --- | ---: | ---: |
+| Banho | 40 min | R$ 45,00 |
+| Tosa higiênica | 20 min | R$ 30,00 |
+| Shampoo neutro | — | R$ 25,00 |
+| **Total** | **60 min** | **R$ 100,00** |
+
+A reserva vai **das 14h às 15h**. O produto entra no preço e apenas os serviços somam tempo. O atendimento guarda os preços da reserva mesmo que o catálogo mude depois.
+
+### Como verificar as regras da agenda
+
+- Tente reservar a mesma bancada às 14h30. O sistema bloqueia a sobreposição. O mesmo vale para a Luna em outra bancada.
+- Às 15h, o intervalo anterior já terminou. Uma nova reserva pode começar se não houver outro conflito.
+- Cada reserva exige pelo menos um serviço ativo. Produtos são opcionais. A duração máxima é de 24 horas.
+- O fluxo é **Pendente → Confirmado → Concluído**. É possível cancelar enquanto estiver pendente ou confirmado. O cancelamento libera o horário e preserva o histórico.
+
+## Postman
+
+A [coleção do Postman](postman/Patinhas-Felizes.postman_collection.json) contém 14 requisições. Use um banco de demonstração com os exemplos carregados, pois a coleção cria um agendamento real nesse banco.
+
+1. Com o servidor ligado, clique em **Import** no Postman e selecione o arquivo JSON da pasta `postman`.
+2. Abra a coleção e, em **Variables**, configure os valores locais de `base_url` (`http://127.0.0.1:8000`), `email` e `senha`. Use a conta criada no Artisan. Evite compartilhar ou exportar credenciais.
+3. Execute a coleção inteira na ordem original pelo **Runner**. O login salva o token, as consultas preenchem os IDs e o script de criação escolhe um horário futuro.
+4. Confira os testes de cada requisição. A primeira espera `401` por falta de token. A tentativa de repetir o horário espera `422`. Esses resultados demonstram que as proteções funcionam.
+5. A última requisição revoga o token. Para fazer novas consultas protegidas, execute o login novamente.
+
+## API
+
+A URL base local é `http://127.0.0.1:8000`. Envie `Accept: application/json` e, quando houver corpo JSON, `Content-Type: application/json`.
+
+### Autenticação
+
+Envie `POST /api/login` com os dados da sua conta. No Postman, o corpo pode usar as variáveis da coleção.
+
+```json
+{
+  "email": "{{email}}",
+  "password": "{{senha}}"
+}
+```
+
+A resposta contém `token_type`, `token` e `expira_em`. O token vale por oito horas. Em todas as demais rotas, envie `Authorization: Bearer <token>`, substituindo `<token>` pelo valor recebido.
+
+### Rotas disponíveis
 
 | Método | Rota | Resultado |
 | --- | --- | --- |
-| POST | `/api/login` | Valida `email` e `password` e emite um token |
-| POST | `/api/logout` | Revoga o token em uso |
-| GET | `/api/pets` | Lista pets paginados |
-| GET | `/api/pets/{id}` | Mostra os dados de um pet |
-| GET | `/api/catalogo` | Lista itens ativos paginados |
-| GET | `/api/catalogo/{id}` | Mostra um item ativo |
+| POST | `/api/login` | Gera um token de acesso |
+| GET | `/api/pets` | Lista pets e seus tutores |
+| GET | `/api/pets/{id}` | Consulta um pet |
+| GET | `/api/catalogo` | Lista produtos e serviços ativos |
+| GET | `/api/catalogo/{id}` | Consulta um item ativo |
 | GET | `/api/bancadas` | Lista as bancadas |
-| GET | `/api/agendamentos` | Lista agendamentos paginados |
-| GET | `/api/agendamentos/{id}` | Mostra um agendamento e seus itens |
-| POST | `/api/agendamentos` | Cria um agendamento e devolve o registro em `data` |
+| GET | `/api/agendamentos` | Lista os atendimentos |
+| GET | `/api/agendamentos/{id}` | Consulta uma reserva e seus itens |
+| POST | `/api/agendamentos` | Cria uma reserva |
+| POST | `/api/logout` | Revoga o token em uso |
 
-Exemplo de corpo para criar um agendamento. Troque a data por um horário futuro e confirme os IDs nas consultas da API.
+Substitua `{id}` pelo número do registro. As listagens de pets, catálogo e agendamentos aceitam paginação, por exemplo `GET /api/pets?page=2`.
+
+### Criar uma reserva manualmente
+
+Consulte pets, bancadas e catálogo para obter os IDs. No catálogo, escolha ao menos um item com `tipo` igual a `servico`. Envie o corpo abaixo para `POST /api/agendamentos`, ajustando os números e o horário para a sua base.
 
 ```json
 {
   "pet_id": 1,
   "bancada_id": 1,
   "inicio": "2030-05-20T14:00",
-  "itens": [2, 1]
+  "itens": [10, 11, 2]
 }
 ```
 
-O campo `inicio` usa `AAAA-MM-DDTHH:mm` no horário de São Paulo. A lista `itens` deve conter IDs distintos e pelo menos um serviço ativo. O servidor calcula o preço e o término. As respostas usam 200 para consultas e login, 201 para criação, 400 para JSON inválido, 401 para autenticação inválida ou ausente, 404 para registro inexistente e 422 para falhas de validação, incluindo conflito de horário.
+Use o formato `AAAA-MM-DDTHH:mm` no horário de São Paulo. O campo `itens` aceita de 1 a 30 IDs distintos de itens ativos. A resposta de sucesso traz `201` e o objeto `data`. Confira `data.id`, `data.fim`, `data.valor_total` e `data.status`.
 
-## Teste com Postman
+| HTTP | Significado no projeto |
+| --- | --- |
+| `200` | Consulta, login ou logout concluído |
+| `201` | Agendamento criado |
+| `400` | JSON malformado |
+| `401` | Credenciais incorretas ou token ausente, expirado ou revogado |
+| `404` | Registro inexistente ou item do catálogo inativo na consulta por ID |
+| `422` | Dados inválidos, ausência de serviço ou conflito de horário |
 
-1. Importe [a coleção](postman/Patinhas-Felizes.postman_collection.json).
-2. Preencha as variáveis `email` e `senha` localmente com a conta criada no Artisan. A coleção tem `base_url` igual a `http://127.0.0.1:8000`.
-3. Execute na ordem da coleção. O login guarda o token. As listagens preenchem os IDs, e a criação escolhe um horário futuro de São Paulo e guarda o ID retornado. Use o banco com os exemplos do seeder para que haja pet, produto, serviço e bancada.
-4. As requisições também verificam acesso sem token, consulta de registro inexistente, JSON inválido e tentativa de duplicar um horário. Use o banco de demonstração porque o teste cria um agendamento.
+## Código
 
-Para a suíte automatizada, execute `php artisan test` com `pdo_sqlite` habilitado. Para testar com PostgreSQL, configure as variáveis `DB_CONNECTION=pgsql` e `DB_DATABASE` com um **banco exclusivo de testes cujo nome termina em `_test`**. A suíte recria as tabelas desse banco.
+Para entender como uma reserva é salva, acompanhe o caminho de uma requisição.
 
-## Roteiro de demonstração
+1. As [rotas web](routes/web.php) e [rotas da API](routes/api.php) encaminham a chamada ao controlador. O painel usa sessão e a API usa `auth:sanctum` nas rotas protegidas.
+2. O [AgendamentoRequest](app/Http/Requests/AgendamentoRequest.php) valida os campos e define mensagens de erro em português.
+3. O [CriarAgendamento](app/Services/CriarAgendamento.php) verifica disponibilidade, calcula o total e salva a reserva e seus itens na mesma transação. O painel e a API usam esse serviço.
+4. O [modelo Agendamento](app/Models/Agendamento.php) relaciona o atendimento ao pet, à bancada e aos itens. As [migrations](database/migrations) definem as tabelas e as chaves estrangeiras.
+5. No painel, as [páginas Blade](resources/views) preenchem o [layout mestre](resources/views/layouts/app.blade.php). Na API, o [AgendamentoResource](app/Http/Resources/AgendamentoResource.php) organiza a resposta JSON.
 
-1. Entre no painel e cadastre um tutor e um pet.
-2. Mostre os filtros do catálogo e cadastre um serviço e um produto.
-3. Agende o pet com os dois itens. Confira preço e duração e tente reservar a mesma bancada no mesmo intervalo.
-4. Confirme ou cancele o atendimento e consulte o histórico.
-5. Gere o token no Postman e mostre uma consulta autenticada e a criação pela API.
+Os [seeders](database/seeders) e as [factories](database/factories) geram os dados usados na demonstração. Para conferir os endereços da API pelo terminal, execute `php artisan route:list --path=api`.
+
+## Testes
+
+Na raiz do projeto, execute em um segundo terminal.
+
+```sh
+php artisan test
+```
+
+Por padrão, o [PHPUnit](phpunit.xml) usa SQLite em memória. Os [testes dos fluxos principais](tests/Feature/FluxosDoProjetoTest.php) cobrem login, validação de telefone, tokens, filtros, mudanças de status e conflitos na agenda.
+
+Para testar com PostgreSQL, use um banco exclusivo com nome terminado em `_test`. Defina `DB_CONNECTION=pgsql` e `DB_DATABASE=patinhas_felizes_test` no ambiente do terminal de testes antes da execução. **A suíte recria as tabelas desse banco.**
+
+## Dúvidas frequentes
+
+| Sintoma | O que conferir |
+| --- | --- |
+| `could not find driver` | Rode `php --ini` para localizar o `php.ini` ativo e `php -m` para conferir `pdo_pgsql` ou `pdo_sqlite`. Reinicie o servidor após habilitar a extensão. |
+| Falha ao conectar ao PostgreSQL | Confira se o serviço está ligado, se o banco existe e se a porta, o usuário e a senha estão corretos. Após editar o `.env`, rode `php artisan config:clear`. |
+| O painel pede login após carregar os exemplos | Execute `php artisan app:criar-usuario`. Os dados de demonstração não incluem uma senha padrão. |
+| A API retorna `422` | Leia o campo `errors` da resposta. Confira os IDs, o serviço ativo, o formato da data e a disponibilidade da bancada e do pet. |
