@@ -62,7 +62,6 @@ class CriarAgendamento
                 })
                 ->exists();
 
-            // Basta que o pet ou a bancada já esteja ocupado em parte do intervalo para impedir a reserva.
             if ($conflito) {
                 throw ValidationException::withMessages([
                     'inicio' => 'A bancada ou o pet já tem um atendimento nesse intervalo.',
@@ -83,16 +82,17 @@ class CriarAgendamento
                 ];
             }
 
-            // Todos os itens entram no preço, mas apenas os serviços aumentam a duração.
             $agendamento = Agendamento::create([
                 'pet_id' => $pet->id,
                 'bancada_id' => $bancada->id,
                 'inicio' => $inicio,
                 'fim' => $fim,
                 'status' => 'pendente',
+                // Todos os itens entram no preço, mas apenas os serviços aumentam a duração.
                 'valor_total' => number_format($totalCentavos / 100, 2, '.', ''),
             ]);
 
+            // O relacionamento preenche o ID do agendamento em cada item salvo.
             $agendamento->itens()->createMany($itensAgendamento);
 
             return $agendamento;
