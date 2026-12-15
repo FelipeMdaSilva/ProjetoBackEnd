@@ -14,25 +14,26 @@ class CriarAgendamento
 {
     public function executar(array $dados): Agendamento
     {
+        // Se alguma etapa falhar, a transação desfaz tudo, inclusive os itens da reserva.
         return DB::transaction(function () use ($dados): Agendamento {
-            // A bancada é bloqueada durante a verificação para evitar reservas simultâneas.
-            $bancada = Bancada::query()->lockForUpdate()->find($dados['bancada_id']);
+            // Outra reserva da mesma bancada ou do mesmo pet precisa esperar esta transação terminar.
+            $bancada = Bancada::lockForUpdate()->find($dados['bancada_id']);
             if ($bancada === null) {
                 throw ValidationException::withMessages(['bancada_id' => 'Selecione outra bancada.']);
             }
 
-            $pet = Pet::query()->lockForUpdate()->find($dados['pet_id']);
+            $pet = Pet::lockForUpdate()->find($dados['pet_id']);
             if ($pet === null) {
                 throw ValidationException::withMessages(['pet_id' => 'O pet selecionado não está mais disponível.']);
             }
 
             $inicio = Carbon::createFromFormat('!Y-m-d\TH:i', $dados['inicio']);
-            if ($inicio->lte(now())) {
+            if ($inicio <= now()) {
                 throw ValidationException::withMessages(['inicio' => 'Escolha uma data e hora futuras.']);
             }
 
-            $itens = ItemCatalogo::query()
-                ->whereKey($dados['itens'])
+            // O bloqueio compartilhado permite outras leituras, mas impede mudanças de preço ou status durante a reserva.
+            $itens = ItemCatalogo::whereIn('id', $dados['itens'])
                 ->where('status', 'ativo')
                 ->orderBy('id')
                 ->sharedLock()
@@ -42,36 +43,20 @@ class CriarAgendamento
                 throw ValidationException::withMessages(['itens' => 'Selecione somente itens ativos do catálogo.']);
             }
 
-            $duracao = $itens->where('tipo', 'servico')->sum('duracao_minutos');
-            if ($duracao < 1) {
-                throw ValidationException::withMessages(['itens' => 'Selecione pelo menos um serviço.']);
-            }
-
-            if ($duracao > 1440) {
-                throw ValidationException::withMessages(['itens' => 'Os serviços juntos devem durar no máximo 24 horas.']);
-            }
-
-            $fim = $inicio->copy()->addMinutes($duracao);
-            $conflito = Agendamento::query()
-                ->where('status', '!=', 'cancelado')
-                ->where('inicio', '<', $fim)
-                ->where('fim', '>', $inicio)
-                ->where(function ($consulta) use ($bancada, $pet): void {
-                    $consulta->where('bancada_id', $bancada->id)->orWhere('pet_id', $pet->id);
-                })
-                ->exists();
-
-            if ($conflito) {
-                throw ValidationException::withMessages([
-                    'inicio' => 'A bancada ou o pet já tem um atendimento nesse intervalo.',
-                ]);
-            }
-
+            $duracao = 0;
             $totalCentavos = 0;
             $itensAgendamento = [];
 
             foreach ($itens as $item) {
+                // Produtos entram no total, mas só os serviços ocupam tempo na bancada.
+                if ($item->tipo === 'servico') {
+                    $duracao += $item->duracao_minutos;
+                }
+
+                // Somamos em centavos para evitar arredondamentos. Exemplo: 24.90 vira 2490.
                 $totalCentavos += (int) str_replace('.', '', $item->preco);
+
+                // Guardamos os dados da reserva para preservar o histórico se o catálogo mudar.
                 $itensAgendamento[] = [
                     'item_catalogo_id' => $item->id,
                     'nome' => $item->nome,
@@ -79,6 +64,33 @@ class CriarAgendamento
                     'preco_unitario' => $item->preco,
                     'duracao_minutos' => $item->duracao_minutos,
                 ];
+            }
+
+            if ($duracao < 1) {
+                throw ValidationException::withMessages(['itens' => 'Selecione pelo menos um serviço.']);
+            }
+
+            if ($duracao > 24 * 60) {
+                throw ValidationException::withMessages(['itens' => 'Os serviços juntos devem durar no máximo 24 horas.']);
+            }
+
+            $fim = $inicio->copy()->addMinutes($duracao);
+
+            // Se um atendimento termina quando o outro começa, os horários não se sobrepõem.
+            $conflito = Agendamento::where('status', '!=', 'cancelado')
+                ->where('inicio', '<', $fim)
+                ->where('fim', '>', $inicio)
+                ->where(function ($consulta) use ($bancada, $pet): void {
+                    // Agrupamos o OU para aplicar os filtros de horário e status aos dois casos.
+                    $consulta->where('bancada_id', $bancada->id)
+                        ->orWhere('pet_id', $pet->id);
+                })
+                ->exists();
+
+            if ($conflito) {
+                throw ValidationException::withMessages([
+                    'inicio' => 'A bancada ou o pet já tem um atendimento nesse intervalo.',
+                ]);
             }
 
             $agendamento = Agendamento::create([
