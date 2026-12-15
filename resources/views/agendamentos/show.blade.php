@@ -24,8 +24,10 @@
 
     <p><strong>Total</strong> R$ {{ number_format((float) $agendamento->valor_total, 2, ',', '.') }}</p>
 
-    @if ($agendamento->proximosStatus() !== [])
-        <a href="{{ route('agendamentos.edit', $agendamento->id) }}">Alterar status ou cancelar</a>
-    @endif
-    <a href="{{ route('agendamentos.index') }}">Voltar para a agenda</a>
+    <div class="booking-actions">
+        @if ($agendamento->proximosStatus() !== [])
+            <a class="button button-primary" href="{{ route('agendamentos.edit', $agendamento->id) }}">Alterar status ou cancelar</a>
+        @endif
+        <a class="button button-secondary" href="{{ route('agendamentos.index') }}">Voltar para a agenda</a>
+    </div>
 @endsection
