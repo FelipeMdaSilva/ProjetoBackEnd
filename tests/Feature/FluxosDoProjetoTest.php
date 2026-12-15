@@ -119,6 +119,80 @@ class FluxosDoProjetoTest extends TestCase
         $this->getJson('/api/pets')->assertUnauthorized();
     }
 
+    public function test_acoes_da_agenda_respeitam_as_transicoes_de_status(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $agendamento = Agendamento::factory()->create(['status' => 'pendente']);
+        $agenda = route('agendamentos.index', ['status' => 'pendente']);
+        $atualizar = route('agendamentos.update', ['agendamento' => $agendamento->id, 'status' => 'pendente']);
+
+        $this->get($agenda)->assertSee('Confirmar');
+        $this->patch($atualizar, ['status' => 'concluido', 'voltar_agenda' => '1'])->assertSessionHasErrors('status');
+        $this->assertSame('pendente', $agendamento->refresh()->status);
+
+        $this->patch($atualizar, ['status' => 'confirmado', 'voltar_agenda' => '1'])->assertRedirect($agenda);
+        $this->assertSame('confirmado', $agendamento->refresh()->status);
+        $this->get(route('agendamentos.index', ['status' => 'confirmado']))->assertSee('Concluir');
+        $this->patch($atualizar, ['status' => 'concluido', 'voltar_agenda' => '1'])->assertRedirect($agenda);
+        $this->assertSame('concluido', $agendamento->refresh()->status);
+    }
+
+    public function test_agenda_filtra_por_nome_do_pet_ou_tutor_e_por_data(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $tutor = Tutor::factory()->create(['nome' => 'Marina Teste']);
+        $pet = Pet::factory()->for($tutor)->create(['nome' => 'Bolinha']);
+        $dia = today()->addDay();
+        Agendamento::factory()->for($pet)->create(['inicio' => $dia->copy()->setHour(10)]);
+        Agendamento::factory()->for($pet)->create(['inicio' => $dia->copy()->addDay()->setHour(10)]);
+        $outro = Pet::factory()->create(['nome' => 'Outro pet']);
+        Agendamento::factory()->for($outro)->create(['inicio' => $dia->copy()->setHour(10)]);
+
+        foreach (['marina', 'bolinha'] as $busca) {
+            $this->get(route('agendamentos.index', ['busca' => $busca, 'data' => $dia->toDateString()]))
+                ->assertOk()->assertSee('1 atendimento encontrado')->assertSee('Bolinha')->assertSee('Marina Teste')
+                ->assertDontSee('Outro pet');
+        }
+    }
+
+    public function test_horarios_ocupados_consideram_bancada_e_sobreposicao_com_o_dia(): void
+    {
+        $bancada = Bancada::firstOrFail();
+        $dia = today()->addDays(5);
+        $url = route('agendamentos.horarios-ocupados', ['bancada_id' => $bancada->id, 'data' => $dia->toDateString()]);
+        $this->getJson($url)->assertUnauthorized();
+
+        Agendamento::factory()->for($bancada)->create([
+            'inicio' => $dia->copy()->subMinutes(30),
+            'fim' => $dia->copy()->addMinutes(30),
+        ]);
+        Agendamento::factory()->for($bancada)->create([
+            'inicio' => $dia->copy()->setHour(10), 'fim' => $dia->copy()->setHour(11), 'status' => 'cancelado',
+        ]);
+        Agendamento::factory()->for(Bancada::factory())->create([
+            'inicio' => $dia->copy()->setHour(10), 'fim' => $dia->copy()->setHour(11),
+        ]);
+
+        $this->actingAs(User::factory()->create())->getJson($url)->assertOk()
+            ->assertExactJson(['horarios' => [[
+                'inicio' => $dia->copy()->subMinutes(30)->format('d/m H:i'),
+                'fim' => $dia->copy()->addMinutes(30)->format('d/m H:i'),
+            ]]]);
+    }
+
+    public function test_catalogo_filtra_produtos_ativos_e_inativos(): void
+    {
+        $this->actingAs(User::factory()->create());
+        ItemCatalogo::factory()->create(['nome' => 'Bola verde', 'status' => 'ativo']);
+        ItemCatalogo::factory()->create(['nome' => 'Coleira azul', 'status' => 'inativo']);
+        ItemCatalogo::factory()->servico()->create(['nome' => 'Banho simples', 'status' => 'ativo']);
+
+        $this->get(route('catalogo.index', ['tipo' => 'produto', 'status' => 'ativo']))
+            ->assertOk()->assertSee('Bola verde')->assertDontSee('Coleira azul')->assertDontSee('Banho simples');
+        $this->get(route('catalogo.index', ['tipo' => 'produto', 'status' => 'inativo']))
+            ->assertOk()->assertSee('Coleira azul')->assertDontSee('Bola verde');
+    }
+
     public function test_agenda_compartilha_regras_entre_painel_e_api(): void
     {
         $usuario = User::factory()->create();

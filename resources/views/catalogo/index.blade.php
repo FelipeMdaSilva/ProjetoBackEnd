@@ -39,6 +39,15 @@
             </select>
         </div>
 
+        <div>
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="">Todos</option>
+                <option value="ativo" @selected($status === 'ativo')>Ativo</option>
+                <option value="inativo" @selected($status === 'inativo')>Inativo</option>
+            </select>
+        </div>
+
         <button class="button button-secondary" type="submit">Filtrar</button>
         <a href="{{ route('catalogo.index') }}">Limpar filtros</a>
     </form>
@@ -48,8 +57,9 @@
             <li class="record directory-record">
                 <div class="record-main">
                     <strong>{{ $item->nome }}</strong>
-                    <span>{{ $item->tipo === 'servico' ? 'Serviço' : 'Produto' }} · {{ $item->categoria }} · {{ ucfirst($item->status) }}</span>
+                    <span>{{ $item->tipo === 'servico' ? 'Serviço' : 'Produto' }} · {{ $item->categoria }}</span>
                 </div>
+                <span class="badge" data-status="{{ $item->status }}">{{ ucfirst($item->status) }}</span>
                 <strong class="price">R$ {{ number_format((float) $item->preco, 2, ',', '.') }}</strong>
                 <a class="button button-secondary" href="{{ route('catalogo.show', $item->id) }}">Ver detalhes <span aria-hidden="true">→</span></a>
                 <a class="button button-secondary" href="{{ route('catalogo.edit', $item->id) }}">Editar</a>

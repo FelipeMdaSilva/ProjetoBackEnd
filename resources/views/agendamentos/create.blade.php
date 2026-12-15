@@ -56,6 +56,14 @@
                     @enderror
                 </p>
             </div>
+            <section class="booking-availability" aria-labelledby="horarios-ocupados"
+                     data-url="{{ route('agendamentos.horarios-ocupados') }}">
+                <h3 id="horarios-ocupados">Horários ocupados da bancada</h3>
+                <div aria-live="polite">
+                    <p id="mensagem-horarios">Escolha uma bancada e uma data para consultar.</p>
+                    <ul id="lista-horarios" hidden></ul>
+                </div>
+            </section>
         </section>
 
         <div class="booking-selection">
@@ -108,6 +116,7 @@
         </div>
     </form>
 
+    <script src="{{ asset('patinhas/horarios-ocupados.js') }}" defer></script>
     <script>
         const campoItens = document.getElementById('itens-agendamento');
         const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });

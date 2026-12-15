@@ -22,6 +22,9 @@ Route::middleware('auth')->group(function () {
     // O resource liga as rotas do CRUD ao controller. GET /pets chama index e POST /pets chama store.
     Route::resource('pets', PetController::class)->whereNumber('pet');
     Route::resource('catalogo', ItemCatalogoController::class)->parameters(['catalogo' => 'item'])->whereNumber('item');
+    Route::get('agendamentos/horarios-ocupados', [AgendamentoController::class, 'horariosOcupados'])
+        ->name('agendamentos.horarios-ocupados');
+
     Route::resource('agendamentos', AgendamentoController::class)
         ->except('destroy')
         ->parameters(['agendamentos' => 'agendamento'])
