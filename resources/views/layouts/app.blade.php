@@ -54,6 +54,7 @@
         @endif
 
         <div @class(['page-content', 'detail-panel' => !request()->routeIs('*.index', 'login')])>
+            {{-- O yield insere aqui a seção conteudo da página atual. O menu continua no layout comum. --}}
             @yield('conteudo')
         </div>
     </main>

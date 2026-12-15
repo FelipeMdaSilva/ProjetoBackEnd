@@ -14,10 +14,12 @@ Route::middleware('guest')->group(function () {
     Route::post('login', [LoginController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
 });
 
+// O middleware auth exige uma sessão autenticada para acessar o painel.
 Route::middleware('auth')->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::resource('tutores', TutorController::class)->parameters(['tutores' => 'tutor'])->whereNumber('tutor');
+    // O resource liga as rotas do CRUD ao controller. GET /pets chama index e POST /pets chama store.
     Route::resource('pets', PetController::class)->whereNumber('pet');
     Route::resource('catalogo', ItemCatalogoController::class)->parameters(['catalogo' => 'item'])->whereNumber('item');
     Route::resource('agendamentos', AgendamentoController::class)

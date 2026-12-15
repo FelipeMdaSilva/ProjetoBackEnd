@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('pets', function (Blueprint $table) {
             $table->id();
+            // A chave estrangeira exige que tutor_id aponte para um registro existente em tutores.
             $table->foreignId('tutor_id')->constrained('tutores');
             $table->string('nome', 120);
             $table->string('especie', 50);

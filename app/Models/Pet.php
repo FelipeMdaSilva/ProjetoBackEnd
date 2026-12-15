@@ -12,13 +12,16 @@ class Pet extends Model
 
     protected $table = 'pets';
 
+    /** Lista os campos que create e update podem preencher em conjunto. */
     protected $fillable = ['tutor_id', 'nome', 'especie', 'raca', 'porte'];
 
+    /** Cada pet pertence a um tutor. O Eloquent usa tutor_id para localizar o responsável. */
     public function tutor()
     {
         return $this->belongsTo(Tutor::class);
     }
 
+    /** Um pet pode ter vários atendimentos no histórico. */
     public function agendamentos(): HasMany
     {
         return $this->hasMany(Agendamento::class);

@@ -15,6 +15,7 @@ class PetController extends Controller
     public function index(Request $request): View
     {
         $busca = trim($request->string('busca')->toString());
+        // O with busca os tutores da página em conjunto e evita uma consulta por pet (N+1).
         $consulta = Pet::with('tutor');
 
         if ($busca !== '') {
@@ -29,6 +30,7 @@ class PetController extends Controller
         ]);
     }
 
+    /** Abre o formulário com os tutores disponíveis. O cadastro é salvo em store. */
     public function create(): View
     {
         return view('pets.create', [
@@ -36,6 +38,7 @@ class PetController extends Controller
         ]);
     }
 
+    /** O Laravel valida o PetRequest antes de chamar este método. Só os campos validados seguem para o model. */
     public function store(PetRequest $request): RedirectResponse
     {
         $dados = $request->validated();
@@ -74,6 +77,7 @@ class PetController extends Controller
         return DB::transaction(function () use ($id): RedirectResponse {
             $pet = Pet::query()->lockForUpdate()->findOrFail($id);
 
+            // Manter o pet preserva o vínculo com os atendimentos anteriores.
             if ($pet->agendamentos()->exists()) {
                 return redirect()->route('pets.show', $id)
                     ->with('erro', 'Este pet tem agendamentos no histórico e não pode ser excluído.');
