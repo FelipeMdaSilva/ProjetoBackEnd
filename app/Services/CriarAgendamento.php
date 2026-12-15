@@ -12,6 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class CriarAgendamento
 {
+    /** O painel e a API usam a mesma transação para salvar a reserva e seus itens juntos. */
     public function executar(array $dados): Agendamento
     {
         return DB::transaction(function () use ($dados): Agendamento {
@@ -61,6 +62,7 @@ class CriarAgendamento
                 })
                 ->exists();
 
+            // Basta que o pet ou a bancada já esteja ocupado em parte do intervalo para impedir a reserva.
             if ($conflito) {
                 throw ValidationException::withMessages([
                     'inicio' => 'A bancada ou o pet já tem um atendimento nesse intervalo.',
@@ -81,6 +83,7 @@ class CriarAgendamento
                 ];
             }
 
+            // Todos os itens entram no preço, mas apenas os serviços aumentam a duração.
             $agendamento = Agendamento::create([
                 'pet_id' => $pet->id,
                 'bancada_id' => $bancada->id,

@@ -11,6 +11,7 @@ class AgendamentoRequest extends FormRequest
         return true;
     }
 
+    /** O pedido precisa de um pet e uma bancada existentes. CriarAgendamento verifica se ambos estão livres. */
     public function rules(): array
     {
         return [
@@ -18,6 +19,7 @@ class AgendamentoRequest extends FormRequest
             'bancada_id' => 'required|integer|exists:bancadas,id',
             'inicio' => 'required|date_format:Y-m-d\TH:i',
             'itens' => 'required|array|min:1|max:30',
+            // O asterisco aplica as regras a cada ID. A regra distinct impede repetir o mesmo item.
             'itens.*' => 'required|integer|distinct',
         ];
     }
