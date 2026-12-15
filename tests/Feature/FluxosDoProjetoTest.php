@@ -32,6 +32,25 @@ class FluxosDoProjetoTest extends TestCase
         }
     }
 
+    public function test_exemplos_podem_ser_carregados_duas_vezes_sem_duplicar_registros(): void
+    {
+        $this->seed();
+        $luna = Pet::where('nome', 'Luna')->firstOrFail();
+        $reserva = $luna->agendamentos()->firstOrFail();
+        $this->assertSame('100.00', $reserva->valor_total);
+        $this->assertTrue($reserva->inicio->isTomorrow());
+        $reserva->update(['status' => 'cancelado']);
+
+        $this->seed();
+
+        $this->assertSame(12, ItemCatalogo::where('tipo', 'produto')->count());
+        $this->assertSame(6, ItemCatalogo::where('tipo', 'servico')->count());
+        $this->assertSame(6, Tutor::count());
+        $this->assertSame(6, Pet::count());
+        $this->assertSame(6, Agendamento::count());
+        $this->assertSame('cancelado', $reserva->fresh()->status);
+    }
+
     public function test_painel_exige_login_e_logout_encerra_a_sessao(): void
     {
         $senha = Str::password(24);

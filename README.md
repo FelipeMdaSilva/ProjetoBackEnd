@@ -86,11 +86,13 @@ php artisan serve
 | Comando do Artisan | O que acontece |
 | --- | --- |
 | `key:generate` | Gera a chave da aplicação no novo `.env`. |
-| `migrate --seed` | Cria as tabelas e carrega dados de exemplo, incluindo um pet, um tutor, produtos e serviços. |
+| `migrate --seed` | Cria as tabelas e carrega dados de exemplo, incluindo 12 produtos, 6 serviços, 6 tutores, 6 pets e 6 reservas para o dia seguinte. |
 | `app:criar-usuario` | Pede nome, e-mail e confirmação de uma senha de pelo menos 8 caracteres. A mesma conta dá acesso ao painel e à API. |
 | `serve` | Inicia o servidor local. Deixe o terminal aberto enquanto usa o sistema. |
 
 Abra **[o painel de login](http://127.0.0.1:8000/login)** e entre com a conta criada. Se o terminal indicar outra porta, use a mesma porta no navegador e no Postman.
+
+Se já criou as tabelas e quer preencher o painel de demonstração, execute `php artisan db:seed`. O comando mantém as contas e os cadastros existentes. Ele pula reservas com horários ocupados e pets de exemplo que já têm histórico.
 
 **Nas próximas vezes**, inicie o PostgreSQL e execute `php artisan serve`. Após atualizar o projeto, rode `composer install` e `php artisan migrate` para aplicar dependências e migrations pendentes.
 
@@ -174,7 +176,7 @@ Consulte pets, bancadas e catálogo para obter os IDs. No catálogo, escolha ao 
   "pet_id": 1,
   "bancada_id": 1,
   "inicio": "2030-05-20T14:00",
-  "itens": [10, 11, 2]
+  "itens": [13, 14, 2]
 }
 ```
 
