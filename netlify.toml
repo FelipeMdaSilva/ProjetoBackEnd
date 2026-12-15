@@ -1,0 +1,3 @@
+[build]
+  command = "npm run build && mkdir -p dist && cp -R public/build public/patinhas public/favicon.ico public/robots.txt dist/"
+  publish = "dist"
