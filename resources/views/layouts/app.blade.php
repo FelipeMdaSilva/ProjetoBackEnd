@@ -24,7 +24,7 @@
     <header class="site-header">
         <div class="header-inner">
             <a class="brand" href="{{ route('agendamentos.index') }}">
-                <span class="brand-mark" aria-hidden="true"><i></i></span>
+                <span class="brand-logo"><img src="{{ asset('patinhas/logo.webp') }}" alt=""></span>
                 <span>Patinhas Felizes<small>Pet Care</small></span>
             </a>
 
@@ -57,7 +57,7 @@
             <p class="notice notice-error" role="alert">{{ session('erro') }}</p>
         @endif
 
-        @hasSection('cabecalho')
+        @if (View::hasSection('cabecalho'))
             @yield('cabecalho')
         @else
             <div class="page-heading">
