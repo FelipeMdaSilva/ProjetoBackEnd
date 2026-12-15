@@ -77,7 +77,7 @@ a { color: var(--primary); text-underline-offset: 3px; }
 .page-heading { margin-bottom: 25px; }
 .page-heading p, .listing-header p, .login-copy > p { margin-top: .65rem; color: var(--muted); }
 .heading-with-action { display: flex; justify-content: space-between; align-items: end; gap: 1rem; }
-.site-footer { display: flex; justify-content: space-between; gap: 1rem; border-top: 1px solid var(--caramelo); color: var(--muted); font-size: .8rem; padding-block: 22px; }
+.site-footer { text-align: right; border-top: 1px solid var(--caramelo); color: var(--muted); font-size: .8rem; padding-block: 22px; }
 
 .agenda-heading { padding: clamp(18px, 4vw, 34px); background: var(--bege); border: 1px solid var(--line); border-inline-start: 4px solid var(--caramelo); border-radius: var(--radius); }
 

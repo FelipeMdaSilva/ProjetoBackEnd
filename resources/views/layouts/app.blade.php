@@ -72,7 +72,7 @@
     </main>
 
     <footer class="site-footer">
-        <span>Patinhas Felizes Pet Care</span>
+        <span>© {{ now()->year }} Patinhas Felizes Pet Care</span>
     </footer>
 </body>
 </html>
