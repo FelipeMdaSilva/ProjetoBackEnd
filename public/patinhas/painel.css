@@ -53,8 +53,8 @@ a { color: var(--primary); text-underline-offset: 3px; }
 .brand { display: inline-flex; align-items: center; gap: .75rem; width: max-content; max-width: 100%; color: var(--creme); text-decoration: none; font-size: 1.04rem; font-weight: 800; letter-spacing: -.045em; line-height: 1.15; }
 .brand small { display: block; margin-top: .25rem; color: var(--creme); font-size: .71rem; font-weight: 650; letter-spacing: .015em; }
 .brand-mark { width: 42px; height: 42px; flex: 0 0 42px; position: relative; border-radius: 14px; background: var(--primary); color: white; }
-.brand-logo { width: 52px; height: 52px; flex: none; overflow: hidden; border-radius: 50%; }
-.brand-logo img { display: block; width: 202%; max-width: none; transform: translate(-24%, -2%); }
+.brand-logo { width: 52px; height: 52px; flex: none; }
+.brand-logo img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
 .brand-mark::before { content: ""; position: absolute; width: 6px; height: 8px; left: 11px; top: 14px; border-radius: 50%; background: currentColor; transform: rotate(-19deg); box-shadow: 6px -5px currentColor, 13px -2px currentColor, 17px 5px currentColor; }
 .brand-mark i { position: absolute; left: 14px; top: 21px; width: 15px; height: 12px; border-radius: 55% 55% 45% 45%; background: currentColor; }
 .page-paws { position: absolute; inset: 0; overflow: hidden; z-index: -1; pointer-events: none; }
