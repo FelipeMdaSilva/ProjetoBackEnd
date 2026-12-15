@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\ItemCatalogo;
+use Faker\Generator;
 use Illuminate\Database\Seeder;
 
 class ItemCatalogoSeeder extends Seeder
@@ -35,10 +36,14 @@ class ItemCatalogoSeeder extends Seeder
 
         $itens = [];
         foreach ($produtos as $produto) {
-            $itens[] = ItemCatalogo::factory()->raw($produto);
+            $itens[] = class_exists(Generator::class)
+                ? ItemCatalogo::factory()->raw($produto)
+                : $produto + ['tipo' => 'produto', 'status' => 'ativo'];
         }
         foreach ($servicos as $servico) {
-            $itens[] = ItemCatalogo::factory()->servico()->raw($servico);
+            $itens[] = class_exists(Generator::class)
+                ? ItemCatalogo::factory()->servico()->raw($servico)
+                : $servico + ['tipo' => 'servico', 'categoria' => 'Estética', 'status' => 'ativo'];
         }
 
         foreach ($itens as $dados) {

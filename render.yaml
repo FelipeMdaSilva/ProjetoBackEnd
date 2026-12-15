@@ -1,0 +1,32 @@
+databases:
+  - name: patinhas-db
+    plan: free
+    region: virginia
+    postgresMajorVersion: "17"
+    ipAllowList: []
+
+services:
+  - type: web
+    name: patinhas-felizes
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: master
+    healthCheckPath: /up
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: DB_URL
+        fromDatabase:
+          name: patinhas-db
+          property: connectionString
+      - key: APP_SECRET
+        generateValue: true
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_DATA
+        value: "true"

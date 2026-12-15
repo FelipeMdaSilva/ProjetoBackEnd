@@ -223,3 +223,18 @@ Para testar com PostgreSQL, use um banco exclusivo com nome terminado em `_test`
 | Falha ao conectar ao PostgreSQL | Confira se o serviço está ligado, se o banco existe e se a porta, o usuário e a senha estão corretos. Após editar o `.env`, rode `php artisan config:clear`. |
 | O painel pede login após carregar os exemplos | Execute `php artisan app:criar-usuario`. Os dados de demonstração não incluem uma senha padrão. |
 | A API retorna `422` | Leia o campo `errors` da resposta. Confira os IDs, o serviço ativo, o formato da data e a disponibilidade da bancada e do pet. |
+
+## Hospedar a demonstração no Render
+
+O [Blueprint](render.yaml) cria um serviço web com PHP 8.4 e Apache e um PostgreSQL 17 separado. O painel e a API usam a mesma URL. A publicação começa com um banco novo, sem copiar o banco local nem o arquivo `.env`.
+
+1. Entre em [Render](https://dashboard.render.com/), selecione **New → Blueprint** e conecte o repositório do GitHub. Selecione a branch `master` e o arquivo `render.yaml`.
+2. Defina `ADMIN_EMAIL` e `ADMIN_PASSWORD` nos campos privados do Render. Use uma senha exclusiva de pelo menos 12 caracteres e no máximo 72 bytes. Não salve esses valores no Git.
+3. Confira se o serviço e o banco aparecem como **Free** antes de confirmar. Se a conta não permitir os dois recursos gratuitos, confira os custos antes de prosseguir.
+4. Aguarde o status **Live**. Abra a URL do serviço com `/login` e use a conta criada. No Postman, troque `base_url` pela URL HTTPS do serviço sem barra final e sem `/api`. Use os dados da conta online em `email` e `senha` e execute o login para obter um novo token.
+
+O [script de início](render-start.sh) aplica migrations pendentes. O comando `app:criar-usuario --inicial` só cria o primeiro acesso se ainda não houver usuários. Alterar as variáveis depois não redefine a senha. Com `DEMO_DATA=true`, a primeira inicialização também carrega dados fictícios. Para começar sem exemplos, altere esse valor para `false` antes da primeira implantação.
+
+O Render fornece a conexão interna em `DB_URL` e gera `APP_SECRET`, usado para derivar a chave do Laravel. Mantenha esse segredo estável entre implantações. O Apache serve apenas a pasta `public`. O endereço `/up` verifica a inicialização da aplicação.
+
+Use dados fictícios na demonstração. O serviço gratuito pode adormecer por inatividade e o banco gratuito tem prazo de validade. Confira a data de expiração no painel e as [condições do plano gratuito](https://render.com/docs/free). Mantenha uma cópia local para a apresentação.
