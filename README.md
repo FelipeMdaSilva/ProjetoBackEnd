@@ -4,7 +4,9 @@
 
 O Patinhas Felizes é um sistema de agendamento de banho e tosa desenvolvido como projeto integrador de Back-End do SENAI. A equipe do pet shop usa o painel para cadastrar animais e seus responsáveis, consultar a disponibilidade das bancadas e registrar os produtos e serviços de cada atendimento.
 
-[Como funciona](#como-funciona) · [Instalação](#instalação) · [Primeira reserva](#primeira-reserva) · [Postman](#postman) · [API](#api) · [Código](#código) · [Testes](#testes) · [Dúvidas frequentes](#dúvidas-frequentes)
+**Para usar** · [Como funciona](#como-funciona) · [Instalação](#instalação) · [Primeira reserva](#primeira-reserva) · [Postman](#postman) · [API](#api)
+
+**Para entender o código** · [Banco de dados](#banco-de-dados-e-relacionamentos) · [Regras de negócio](#regras-de-negócio) · [Estrutura](#estrutura-do-projeto) · [Segurança](#segurança) · [Testes](#testes) · [Dúvidas frequentes](#dúvidas-frequentes)
 
 ## Como funciona
 
@@ -19,6 +21,84 @@ O painel reúne essas informações em quatro áreas.
 | Catálogo | Definir preços, informar o estoque dos produtos e a duração dos serviços. Itens inativos ficam fora de novas reservas. |
 | Agenda | Ver horários ocupados, buscar por pet, tutor ou data e acompanhar o andamento das reservas. |
 
+## Banco de dados e relacionamentos
+
+O PostgreSQL armazena os cadastros e o histórico de atendimentos. O diagrama mostra as seis tabelas do pet shop e as chaves que ligam uma à outra. As [migrations](database/migrations) definem a estrutura completa.
+
+```mermaid
+erDiagram
+    tutores ||--o{ pets : "têm"
+    pets ||--o{ agendamentos : "recebem"
+    bancadas ||--o{ agendamentos : "acomodam"
+    agendamentos ||--|{ agendamento_itens : "incluem"
+    item_catalogos |o--o{ agendamento_itens : "originam"
+
+    tutores {
+        bigint id PK
+        string nome
+        string telefone
+    }
+    pets {
+        bigint id PK
+        bigint tutor_id FK
+        string nome
+        string especie
+        string raca
+        string porte
+    }
+    bancadas {
+        bigint id PK
+        string nome
+    }
+    agendamentos {
+        bigint id PK
+        bigint pet_id FK
+        bigint bancada_id FK
+        datetime inicio
+        datetime fim
+        string status
+        decimal valor_total
+    }
+    agendamento_itens {
+        bigint id PK
+        bigint agendamento_id FK
+        bigint item_catalogo_id FK
+        string nome
+        string tipo
+        decimal preco_unitario
+        int duracao_minutos
+    }
+    item_catalogos {
+        bigint id PK
+        string nome
+        string tipo
+        string categoria
+        text descricao
+        decimal preco
+        int estoque
+        int duracao_minutos
+        string status
+    }
+```
+
+**Como ler o diagrama** — `PK` identifica um registro na própria tabela e `FK` aponta para um registro em outra tabela. Por exemplo, a ficha da Luna guarda o `tutor_id` de Mariana. Para consultar o telefone da tutora a partir de uma reserva, o sistema segue o caminho `agendamentos → pets → tutores`.
+
+Um atendimento pode incluir vários itens, e o mesmo serviço pode aparecer em muitas reservas. A tabela `agendamento_itens` registra cada escolha com o nome, o tipo, o preço e a duração vigentes na reserva.
+
+**Por que guardar o preço duas vezes?** Se o banho passar de R$ 45,00 para R$ 50,00, a reserva anterior da Luna continua com o banho a R$ 45,00. Se a equipe excluir o serviço do catálogo, a chave `item_catalogo_id` fica nula e os dados do atendimento permanecem disponíveis.
+
+## Regras de negócio
+
+| Operação | Regra aplicada |
+| --- | --- |
+| Cadastrar um pet | O tutor precisa existir. O cadastro exige nome, espécie, raça e porte pequeno, médio ou grande. |
+| Excluir um cadastro | Um tutor com pets vinculados e um pet com histórico de agendamentos não podem ser excluídos. |
+| Cadastrar um item | O preço deve ser positivo. Produtos exigem estoque igual ou superior a zero. Serviços exigem duração de pelo menos um minuto. |
+| Escolher itens | Cada reserva aceita de 1 a 30 itens ativos, sem repetir o mesmo item. Pelo menos um deles deve ser um serviço. |
+| Calcular o atendimento | Produtos e serviços entram no total. Só os serviços somam tempo, até o limite de 24 horas. |
+| Controlar estoque | O cadastro informa a quantidade disponível. Salvar uma reserva não dá baixa automática no estoque. |
+| Reservar um horário | O início deve ser futuro, no horário de São Paulo. Tanto o pet quanto a bancada precisam estar livres durante todo o intervalo. |
+
 ### Como a agenda evita conflitos
 
 Uma **bancada** é o espaço onde a equipe atende um animal. O pet shop tem duas bancadas, então dois pets podem começar o atendimento no mesmo horário. Veja um exemplo dos [dados que acompanham o projeto](database/seeders/AgendamentoSeeder.php).
@@ -30,9 +110,23 @@ Uma **bancada** é o espaço onde a equipe atende um animal. O pet shop tem duas
 
 Às 9h30, as duas bancadas estão ocupadas. Às 9h55, a bancada 2 fica livre para outro pet. A Luna ainda está na bancada 1 e só pode começar outro atendimento às 10h.
 
-O sistema verifica se **o pet e a bancada estão livres durante todo o intervalo**. A reserva deve começar no futuro, incluir ao menos um serviço ativo e durar no máximo 24 horas. A agenda usa o horário de São Paulo.
+### Status do atendimento
 
-A reserva começa como **pendente**. A equipe pode confirmá-la e, depois do atendimento, marcá-la como **concluída**. Cancelar uma reserva pendente ou confirmada libera o horário e mantém o histórico.
+Toda reserva começa como **pendente**. A equipe altera o status pelo painel, seguindo as [transições permitidas pelo modelo Agendamento](app/Models/Agendamento.php).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pendente
+    Pendente --> Confirmado
+    Pendente --> Cancelado
+    Confirmado --> Concluido
+    Confirmado --> Cancelado
+    state "Concluído" as Concluido
+    Concluido --> [*]
+    Cancelado --> [*]
+```
+
+O cancelamento libera o horário e mantém a reserva no histórico. Os estados **concluído** e **cancelado** encerram o atendimento.
 
 ## Instalação
 
@@ -199,17 +293,38 @@ Use o formato `AAAA-MM-DDTHH:mm` no horário de São Paulo. O campo `itens` acei
 | `404` | Registro inexistente ou item do catálogo inativo na consulta por ID |
 | `422` | Dados inválidos, ausência de serviço ou conflito de horário |
 
-## Código
+## Estrutura do projeto
 
-Para entender como uma reserva é salva, acompanhe o caminho de uma requisição.
+O projeto segue o padrão MVC do Laravel 13. Os **models** representam os dados, os **controllers** coordenam as requisições e as **views** exibem as páginas do painel. A criação de reservas fica em um serviço compartilhado pelo painel e pela API.
 
-1. As [rotas web](routes/web.php) e [rotas da API](routes/api.php) encaminham a chamada ao controlador. O painel usa sessão e a API usa `auth:sanctum` nas rotas protegidas.
-2. O [AgendamentoRequest](app/Http/Requests/AgendamentoRequest.php) valida os campos e define mensagens de erro em português.
-3. O [CriarAgendamento](app/Services/CriarAgendamento.php) verifica disponibilidade, calcula o total e salva a reserva e seus itens na mesma transação. O painel e a API usam esse serviço.
-4. O [modelo Agendamento](app/Models/Agendamento.php) relaciona o atendimento ao pet, à bancada e aos itens. As [migrations](database/migrations) definem as tabelas e as chaves estrangeiras.
-5. No painel, as [páginas Blade](resources/views) preenchem o [layout mestre](resources/views/layouts/app.blade.php). Na API, o [AgendamentoResource](app/Http/Resources/AgendamentoResource.php) organiza a resposta JSON.
+| Caminho | Responsabilidade |
+| --- | --- |
+| [routes/web.php](routes/web.php) e [routes/api.php](routes/api.php) | Definem os endereços, os métodos HTTP e as restrições de acesso. |
+| [app/Http/Controllers](app/Http/Controllers) | Recebem as requisições e devolvem páginas, redirecionamentos ou respostas da API. |
+| [app/Http/Requests](app/Http/Requests) | Validam os campos e definem mensagens de erro em português. |
+| [app/Models](app/Models) | Representam as tabelas e seus relacionamentos no Eloquent. |
+| [app/Services](app/Services) | Reúne as regras de disponibilidade, duração e preço da reserva. |
+| [app/Http/Resources](app/Http/Resources) | Definem quais campos e relacionamentos aparecem no JSON. |
+| [resources/views](resources/views) | Contém as páginas Blade e o [layout compartilhado](resources/views/layouts/app.blade.php). |
+| [database](database) | Contém as migrations, os seeders e as factories usados para estruturar e preencher o banco. |
+| [tests/Feature](tests/Feature) | Verifica os fluxos do painel e da API. |
 
-Os [seeders](database/seeders) e as [factories](database/factories) geram os dados usados na demonstração. Para conferir os endereços da API pelo terminal, execute `php artisan route:list --path=api`.
+### O que acontece ao salvar uma reserva
+
+1. O [AgendamentoRequest](app/Http/Requests/AgendamentoRequest.php) confere os campos, o formato da data e a existência do pet e da bancada.
+2. O [controller do painel](app/Http/Controllers/AgendamentoController.php) ou o [controller da API](app/Http/Controllers/Api/AgendamentoController.php) envia os dados validados ao [CriarAgendamento](app/Services/CriarAgendamento.php).
+3. O serviço bloqueia temporariamente os registros da bancada e do pet no PostgreSQL. Se duas pessoas tentarem reservar a mesma bancada ao mesmo tempo, a segunda operação espera a primeira terminar antes de conferir a disponibilidade.
+4. O serviço calcula o término e o preço e grava a reserva e seus itens em uma transação. Se uma gravação falhar, o banco desfaz a operação inteira.
+5. O painel redireciona para os detalhes. A API responde com `201 Created` e os dados organizados pelo [AgendamentoResource](app/Http/Resources/AgendamentoResource.php).
+
+Na listagem, o [PetController](app/Http/Controllers/PetController.php) usa `Pet::with('tutor')` para buscar juntos os responsáveis pelos pets da página. Essa técnica, chamada *eager loading*, evita uma consulta adicional por animal (problema N+1).
+
+## Segurança
+
+- **Painel** — O login cria uma sessão. O middleware `auth` protege as páginas administrativas e os formulários que alteram dados usam `@csrf`.
+- **API** — O [TokenController](app/Http/Controllers/Api/TokenController.php) emite um token do Sanctum válido por oito horas. O logout revoga o token usado na requisição.
+- **Credenciais** — O [modelo User](app/Models/User.php) aplica hash às senhas. As rotas de login do painel e da API usam `throttle:5,1` para limitar as tentativas a cinco por minuto.
+- **Dados enviados pelo usuário** — O Blade escapa os valores exibidos com `{{ }}`. O Eloquent usa parâmetros nas consultas para separar os valores recebidos das instruções SQL.
 
 ## Testes
 
