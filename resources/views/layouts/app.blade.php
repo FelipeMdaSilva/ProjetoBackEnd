@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#382417">
     <title>@yield('titulo') | Patinhas Felizes</title>
-    <link rel="stylesheet" href="{{ asset('patinhas/painel.css') }}">
+    <link rel="stylesheet" href="{{ asset('patinhas/painel.css') }}?v={{ md5_file(public_path('patinhas/painel.css')) }}">
 </head>
 <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>

@@ -79,10 +79,10 @@ async function atualizarHorarios() {
             const [diaInicio, entrada] = horario.inicio.split(' ');
             const [diaFim, saida] = horario.fim.split(' ');
 
-            // Mantenha as datas visíveis quando a reserva atravessar a meia-noite.
-            item.textContent = diaInicio === diaFim
-                ? entrada + ' às ' + saida
-                : horario.inicio + ' até ' + horario.fim;
+            // A data já aparece no cabeçalho. Indique apenas a virada de dia.
+            const de = diaInicio === diaMes ? entrada : entrada + ' (dia anterior)';
+            const ate = diaFim === diaMes ? saida : saida + ' (dia seguinte)';
+            item.textContent = de + ' às ' + ate;
             item.dataset.inicio = diaInicio === diaMes ? minutos(entrada) : 0;
             item.dataset.fim = diaFim === diaMes ? minutos(saida) : 1440;
             listaHorarios.append(item);

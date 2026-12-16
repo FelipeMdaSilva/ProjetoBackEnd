@@ -125,7 +125,7 @@
         </div>
     </form>
 
-    <script src="{{ asset('patinhas/horarios-ocupados.js') }}" defer></script>
+    <script src="{{ asset('patinhas/horarios-ocupados.js') }}?v={{ md5_file(public_path('patinhas/horarios-ocupados.js')) }}" defer></script>
     <script>
         const campoItens = document.getElementById('itens-agendamento');
         const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
