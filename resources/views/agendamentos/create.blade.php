@@ -58,10 +58,19 @@
             </div>
             <section class="booking-availability" aria-labelledby="horarios-ocupados"
                      data-url="{{ route('agendamentos.horarios-ocupados') }}">
-                <h3 id="horarios-ocupados">Horários ocupados da bancada</h3>
                 <div aria-live="polite">
+                    <div class="availability-heading">
+                        <h3 id="horarios-ocupados">
+                            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+                            </svg>
+                            Horários ocupados
+                        </h3>
+                        <span id="dia-bancada"></span>
+                    </div>
                     <p id="mensagem-horarios">Escolha uma bancada e uma data para consultar.</p>
                     <ul id="lista-horarios" hidden></ul>
+                    <p id="aviso-conflito" hidden></p>
                 </div>
             </section>
         </section>
