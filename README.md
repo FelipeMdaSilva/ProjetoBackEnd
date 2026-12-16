@@ -1,59 +1,46 @@
-# 🐾 Patinhas Felizes Pet Care
+# Patinhas Felizes Pet Care
 
-O **Patinhas Felizes** é um sistema de gestão de banho e tosa desenvolvido como projeto integrador de Back-End do SENAI. A equipe do pet shop usa o painel para identificar o animal e seu responsável, consultar horários disponíveis e acompanhar cada atendimento até a conclusão ou o cancelamento.
+O Patinhas Felizes é um sistema de agendamento de banho e tosa desenvolvido como projeto integrador de Back-End do SENAI. A equipe do pet shop usa o painel para cadastrar animais e seus responsáveis, consultar a disponibilidade das bancadas e registrar os produtos e serviços de cada atendimento.
 
-[Como funciona](#como-funciona) · [Instalação](#instalação) · [Primeiro atendimento](#primeiro-atendimento) · [Postman](#postman) · [API](#api) · [Código](#código) · [Testes](#testes) · [Dúvidas frequentes](#dúvidas-frequentes) · [Render](#hospedar-a-demonstração-no-render)
-
-## O problema do pet shop
-
-No cenário proposto pelo SENAI, o pet shop cresceu e a equipe continuou anotando os horários em cadernos e conversas de WhatsApp. Para confirmar uma reserva, o atendente precisava procurar a ficha do animal, conferir os serviços combinados e descobrir quando a bancada ficaria livre. Com as informações espalhadas, era fácil confundir os dados de dois pets ou reservar a mesma bancada duas vezes.
-
-O projeto reúne essas informações em uma agenda compartilhada. Ao abrir um atendimento, a equipe consegue conferir quem é o tutor, quais itens foram escolhidos, quanto cobrar e a que horas o serviço termina.
+[Como funciona](#como-funciona) · [Instalação](#instalação) · [Primeira reserva](#primeira-reserva) · [Postman](#postman) · [API](#api) · [Código](#código) · [Testes](#testes) · [Dúvidas frequentes](#dúvidas-frequentes)
 
 ## Como funciona
 
-| Área | Funcionalidades |
+No cenário do projeto, a equipe anotava os pedidos em cadernos e conversas de WhatsApp. Para confirmar um horário, precisava reunir a ficha do animal, os serviços pedidos e a agenda do dia. Esse processo favorecia reservas duplicadas.
+
+O painel reúne essas informações em quatro áreas.
+
+| Área | Para que serve |
 | --- | --- |
-| Tutores | Cadastrar, buscar, editar e excluir responsáveis pelos pets. |
-| Pets | Registrar nome, espécie, raça e porte. Cada pet tem um tutor, que pode ser responsável por vários animais. |
-| Catálogo | Cadastrar produtos com estoque e serviços com duração. Filtrar por tipo, categoria e status ativo ou inativo, além de ordenar por preço. |
-| Agenda | Buscar por pet, tutor ou data, consultar horários ocupados e acompanhar o status dos atendimentos. |
+| Tutores | Consultar o nome, o telefone e os animais de cada responsável. |
+| Pets | Registrar espécie, raça e porte. Cada pet tem um tutor, e um tutor pode ter vários pets. |
+| Catálogo | Definir preços, informar o estoque dos produtos e a duração dos serviços. Itens inativos ficam fora de novas reservas. |
+| Agenda | Ver horários ocupados, buscar por pet, tutor ou data e acompanhar o andamento das reservas. |
 
-### Dois pets podem ser atendidos às 9h?
+### Como a agenda evita conflitos
 
-Sim. Cada **bancada** é um espaço de atendimento e o pet shop tem duas. Os [dados de demonstração](database/seeders/AgendamentoSeeder.php) incluem estas reservas para a manhã seguinte à primeira execução do seeder.
+Uma **bancada** é o espaço onde a equipe atende um animal. O pet shop tem duas bancadas, então dois pets podem começar o atendimento no mesmo horário. Veja um exemplo dos [dados que acompanham o projeto](database/seeders/AgendamentoSeeder.php).
 
-| Pet | Bancada | Serviços | Produto adicional | Horário | Total |
-| --- | --- | --- | --- | --- | ---: |
-| Luna | 1 | Banho e tosa higiênica | Shampoo neutro | 9h às 10h | R$ 100,00 |
-| Toby | 2 | Banho e corte de unhas | — | 9h às 9h55 | R$ 65,00 |
+| Pet | Bancada | Atendimento | Horário | Total |
+| --- | --- | --- | --- | ---: |
+| Luna | 1 | Banho, tosa higiênica e shampoo neutro | 9h às 10h | R$ 100,00 |
+| Toby | 2 | Banho e corte de unhas | 9h às 9h55 | R$ 65,00 |
 
-Se outro tutor pedir um banho às 9h30, as duas bancadas ainda estarão ocupadas. Entre as duas bancadas, a primeira vaga começa às **9h55 na bancada 2**. A Luna, porém, só pode iniciar outro atendimento às 10h, quando termina a reserva dela. O sistema verifica tanto a disponibilidade da bancada quanto a do animal durante todo o intervalo.
+Às 9h30, as duas bancadas estão ocupadas. Às 9h55, a bancada 2 fica livre para outro pet. A Luna ainda está na bancada 1 e só pode começar outro atendimento às 10h.
 
-### Painel e API
+O sistema verifica se **o pet e a bancada estão livres durante todo o intervalo**. A reserva deve começar no futuro, incluir ao menos um serviço ativo e durar no máximo 24 horas. A agenda usa o horário de São Paulo.
 
-A equipe entra no painel com e-mail e senha. Uma aplicação externa pode consultar os pets e o catálogo ou criar uma reserva pela API usando um token do Laravel Sanctum. Para ver essa integração, crie um agendamento pelo [Postman](#postman) e procure a data retornada na agenda do painel.
-
-Os dois caminhos usam o mesmo [serviço de agendamento](app/Services/CriarAgendamento.php). Ele calcula o preço e o horário final, verifica conflitos e salva a reserva junto com seus itens em uma única transação. Se a gravação de um item falhar, o banco desfaz a reserva inteira.
+A reserva começa como **pendente**. A equipe pode confirmá-la e, depois do atendimento, marcá-la como **concluída**. Cancelar uma reserva pendente ou confirmada libera o horário e mantém o histórico.
 
 ## Instalação
 
-### 1. Confira os pré-requisitos
+### 1. Prepare o ambiente
 
-- Git e Composer 2.
-- PHP 8.3 ou superior com a extensão `pdo_pgsql` para conectar ao PostgreSQL.
-- PostgreSQL 16 ou superior em execução.
-- Para os testes locais, habilite também `pdo_sqlite`. Para testar a API com a coleção pronta, instale o Postman.
+Instale Git, Composer 2, PHP 8.3 ou superior e PostgreSQL 16 ou superior. Habilite a extensão PHP `pdo_pgsql`. Para executar os testes automatizados com a configuração padrão, habilite também `pdo_sqlite`.
 
-O projeto usa Laravel 13, Eloquent, Blade e Sanctum. Os estilos e scripts do painel estão em [public/patinhas](public/patinhas). Para abrir o painel, basta o servidor do Artisan.
+O projeto usa Laravel 13. O servidor do Laravel já entrega os [estilos e scripts do painel](public/patinhas), sem etapa de compilação do front-end.
 
-```sh
-php -v
-php -m
-composer --version
-```
-
-### 2. Baixe o projeto
+### 2. Baixe o projeto e instale as dependências
 
 ```sh
 git clone https://github.com/FelipeMdaSilva/ProjetoBackEnd.git
@@ -61,7 +48,7 @@ cd ProjetoBackEnd
 composer install
 ```
 
-O Git baixa a versão da branch principal (`master`) por padrão. Se já baixou o projeto, execute `composer install` na pasta que contém o arquivo `artisan`.
+Execute os próximos comandos de terminal nessa pasta, onde está o arquivo `artisan`.
 
 ### 3. Configure o banco e o ambiente
 
@@ -94,7 +81,7 @@ Mantenha as credenciais no `.env` local. O arquivo compartilhado no Git é o [.e
 
 ### 4. Prepare o primeiro acesso
 
-Em uma instalação nova, execute os comandos abaixo na ordem indicada.
+Em uma instalação nova, execute os comandos abaixo na ordem indicada. O Artisan é a ferramenta de linha de comando do Laravel.
 
 ```sh
 php artisan key:generate
@@ -119,13 +106,13 @@ Se já criou as tabelas e quer preencher o painel de demonstração, execute `ph
 > [!WARNING]
 > `php artisan migrate:fresh --seed` apaga todas as tabelas da conexão configurada e recria os exemplos. Use apenas em um banco descartável. Depois, crie novamente o usuário de acesso.
 
-## Primeiro atendimento
+## Primeira reserva
 
-1. Em **Tutores**, cadastre um responsável com telefone e DDD.
-2. Em **Pets**, cadastre a Amora e selecione o tutor que acabou de criar.
-3. No **Catálogo**, localize os três itens de exemplo abaixo e confira se estão ativos.
-4. Na **Agenda**, escolha a Amora, uma bancada livre e uma data futura às 14h. Selecione os três itens e salve.
-5. Abra o atendimento e confira o horário final, o total e o status inicial.
+Depois da instalação, abra a **Agenda** e filtre pela data de amanhã para ver os seis atendimentos de exemplo. Para experimentar o sistema, use o cadastro da Luna e escolha outra data futura.
+
+1. Em **Pets**, pesquise por Luna e confira o nome da tutora, Mariana Alves.
+2. Em **Agenda**, clique em **Novo agendamento**. Selecione a Luna, uma bancada livre e um dia com disponibilidade das 14h às 15h.
+3. Marque os itens abaixo, confira o resumo e clique em **Agendar**.
 
 | Item de exemplo | Duração | Preço |
 | --- | ---: | ---: |
@@ -136,14 +123,11 @@ Se já criou as tabelas e quer preencher o painel de demonstração, execute `ph
 
 A reserva vai **das 14h às 15h**. O produto entra no preço e apenas os serviços somam tempo. O atendimento guarda os preços da reserva mesmo que o catálogo mude depois.
 
-### Como verificar as regras da agenda
-
-- Tente reservar a mesma bancada às 14h30. O sistema bloqueia a sobreposição. O mesmo vale para a Amora em outra bancada.
-- Às 15h, o intervalo anterior já terminou. Uma nova reserva pode começar se não houver outro conflito.
-- Cada reserva exige pelo menos um serviço ativo. Produtos são opcionais. A duração máxima é de 24 horas.
-- O fluxo é **Pendente → Confirmado → Concluído**. É possível cancelar enquanto estiver pendente ou confirmado. O cancelamento libera o horário e preserva o histórico.
+Para testar a regra de conflito, tente reservar a mesma bancada às 14h30 para outro pet. O sistema deve recusar a reserva. Repita com a Luna na outra bancada e observe que a restrição também vale para o animal.
 
 ## Postman
+
+A API permite que outros sistemas consultem os cadastros e criem reservas. O Postman é uma ferramenta para testar essas operações. O painel e a API compartilham o banco e as regras de agendamento.
 
 A [coleção do Postman](postman/Patinhas-Felizes.postman_collection.json) contém 14 requisições. Use um banco de demonstração com os exemplos carregados, pois a coleção cria um agendamento real nesse banco.
 
@@ -152,6 +136,8 @@ A [coleção do Postman](postman/Patinhas-Felizes.postman_collection.json) cont�
 3. Execute a coleção inteira na ordem original pelo **Runner**. O login salva o token, as consultas preenchem os IDs e o script de criação escolhe um horário futuro.
 4. Confira os testes de cada requisição. A primeira espera `401` por falta de token. A tentativa de repetir o horário espera `422`. Esses resultados demonstram que as proteções funcionam.
 5. A última requisição revoga o token. Para fazer novas consultas protegidas, execute o login novamente.
+
+Depois de executar a coleção, abra a resposta de **Criar agendamento** e procure o campo `data.inicio`. Filtre a agenda do painel por essa data para encontrar a reserva criada pela API.
 
 ## API
 
@@ -225,7 +211,7 @@ Os [seeders](database/seeders) e as [factories](database/factories) geram os dad
 
 ## Testes
 
-Na raiz do projeto, execute em um segundo terminal.
+Abra outro terminal na pasta do projeto e execute o comando abaixo.
 
 ```sh
 php artisan test
@@ -243,18 +229,3 @@ Para testar com PostgreSQL, use um banco exclusivo com nome terminado em `_test`
 | Falha ao conectar ao PostgreSQL | Confira se o serviço está ligado, se o banco existe e se a porta, o usuário e a senha estão corretos. Após editar o `.env`, rode `php artisan config:clear`. |
 | O painel pede login após carregar os exemplos | Execute `php artisan app:criar-usuario`. Os dados de demonstração não incluem uma senha padrão. |
 | A API retorna `422` | Leia o campo `errors` da resposta. Confira os IDs, o serviço ativo, o formato da data e a disponibilidade da bancada e do pet. |
-
-## Hospedar a demonstração no Render
-
-O [Blueprint](render.yaml) cria um serviço web com PHP 8.4 e Apache e um PostgreSQL 17 separado. O painel e a API usam a mesma URL. A publicação começa com um banco novo, sem copiar o banco local nem o arquivo `.env`.
-
-1. Entre em [Render](https://dashboard.render.com/), selecione **New → Blueprint** e conecte o repositório do GitHub. Selecione a branch `master` e o arquivo `render.yaml`.
-2. Defina `ADMIN_EMAIL` e `ADMIN_PASSWORD` nos campos privados do Render. Use uma senha exclusiva de pelo menos 12 caracteres e no máximo 72 bytes. Não salve esses valores no Git.
-3. Confira se o serviço e o banco aparecem como **Free** antes de confirmar. Se a conta não permitir os dois recursos gratuitos, confira os custos antes de prosseguir.
-4. Aguarde o status **Live**. Abra a URL do serviço com `/login` e use a conta criada. No Postman, troque `base_url` pela URL HTTPS do serviço sem barra final e sem `/api`. Use os dados da conta online em `email` e `senha` e execute o login para obter um novo token.
-
-O [script de início](render-start.sh) aplica migrations pendentes. O comando `app:criar-usuario --inicial` só cria o primeiro acesso se ainda não houver usuários. Alterar as variáveis depois não redefine a senha. Com `DEMO_DATA=true`, a primeira inicialização também carrega dados fictícios. Para começar sem exemplos, altere esse valor para `false` antes da primeira implantação.
-
-O Render fornece a conexão interna em `DB_URL` e gera `APP_SECRET`, usado para derivar a chave do Laravel. Mantenha esse segredo estável entre implantações. O Apache serve apenas a pasta `public`. O endereço `/up` verifica a inicialização da aplicação.
-
-Use dados fictícios na demonstração. O serviço gratuito pode adormecer por inatividade e o banco gratuito tem prazo de validade. Confira a data de expiração no painel e as [condições do plano gratuito](https://render.com/docs/free). Mantenha uma cópia local para a apresentação.
