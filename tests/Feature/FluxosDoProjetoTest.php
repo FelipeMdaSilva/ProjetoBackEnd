@@ -174,6 +174,31 @@ class FluxosDoProjetoTest extends TestCase
         }
     }
 
+    public function test_excluir_reserva_cancelada_remove_apenas_ela_e_seus_itens(): void
+    {
+        $this->seed();
+        $reserva = Agendamento::firstOrFail();
+        $outra = Agendamento::whereKeyNot($reserva->id)->firstOrFail();
+        $item = $reserva->itens()->firstOrFail();
+        $url = route('agendamentos.destroy', $reserva);
+
+        $this->delete($url)->assertRedirect(route('login'));
+        $this->assertModelExists($reserva);
+
+        $this->actingAs(User::factory()->create());
+        $this->patch($url, ['status' => 'cancelado'])->assertRedirect();
+        $this->assertModelExists($item);
+        $this->get($url)->assertOk()->assertSee('Excluir agendamento');
+
+        $this->delete($url)->assertRedirect(route('agendamentos.index'))->assertSessionHas('sucesso');
+        $this->assertModelMissing($reserva);
+        $this->assertModelMissing($item);
+        $this->assertModelExists($outra);
+        $this->assertDatabaseHas('pets', ['id' => $reserva->pet_id]);
+        $this->assertDatabaseHas('item_catalogos', ['id' => $item->item_catalogo_id]);
+        $this->delete($url)->assertNotFound();
+    }
+
     public function test_horarios_ocupados_consideram_bancada_e_sobreposicao_com_o_dia(): void
     {
         $bancada = Bancada::firstOrFail();

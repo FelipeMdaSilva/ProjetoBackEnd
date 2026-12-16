@@ -55,5 +55,20 @@
             <a class="button button-primary" href="{{ route('agendamentos.edit', $agendamento->id) }}">Alterar status ou cancelar</a>
         @endif
         <a class="button button-secondary" href="{{ route('agendamentos.index') }}">Voltar para a agenda</a>
+        <button type="button" class="delete-booking" onclick="document.getElementById('excluir-reserva').showModal()">
+            Excluir agendamento
+        </button>
     </div>
+
+    <dialog id="excluir-reserva" aria-labelledby="titulo-exclusao" aria-describedby="aviso-exclusao">
+        <h2 id="titulo-exclusao">Excluir agendamento?</h2>
+        <p><strong>{{ $agendamento->pet->nome }}</strong><br>{{ $agendamento->inicio->format('d/m/Y \à\s H:i') }} · {{ $agendamento->bancada->nome }}</p>
+        <p id="aviso-exclusao">O agendamento e seus itens serão apagados do histórico. Essa ação não pode ser desfeita.</p>
+        <form method="POST" action="{{ route('agendamentos.destroy', $agendamento) }}" class="record-actions">
+            @csrf
+            @method('DELETE')
+            <button type="button" class="button-secondary" onclick="this.closest('dialog').close()" autofocus>Voltar</button>
+            <button type="submit" class="delete-booking">Excluir definitivamente</button>
+        </form>
+    </dialog>
 @endsection

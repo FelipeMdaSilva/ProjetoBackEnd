@@ -26,7 +26,6 @@ Route::middleware('auth')->group(function () {
         ->name('agendamentos.horarios-ocupados');
 
     Route::resource('agendamentos', AgendamentoController::class)
-        ->except('destroy')
         ->parameters(['agendamentos' => 'agendamento'])
         ->whereNumber('agendamento');
 });

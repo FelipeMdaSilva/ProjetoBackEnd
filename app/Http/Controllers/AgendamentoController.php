@@ -152,4 +152,13 @@ class AgendamentoController extends Controller
 
         return $destino->with('sucesso', 'Status atualizado com sucesso.');
     }
+
+    public function destroy(Agendamento $agendamento): RedirectResponse
+    {
+        // A chave estrangeira apaga em cascata apenas os itens desta reserva.
+        $agendamento->delete();
+
+        return redirect()->route('agendamentos.index')
+            ->with('sucesso', 'Agendamento excluído com sucesso.');
+    }
 }

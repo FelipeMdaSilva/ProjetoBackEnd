@@ -140,6 +140,12 @@ form p [role="alert"], form label + [role="alert"] { display: block; margin-top:
 .detail-panel > :last-child { margin-bottom: 0; }
 .record-actions { display: flex; gap: .75rem; flex-wrap: wrap; }
 .record-actions form { margin-left: auto; }
+.delete-booking { background: #a32745; }
+.delete-booking:hover { background: #811a34; }
+#excluir-reserva { margin: auto; width: min(92%, 440px); padding: 1.5rem; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+#excluir-reserva::backdrop { background: #25160d99; }
+#excluir-reserva p { margin: 1rem 0; overflow-wrap: anywhere; }
+#excluir-reserva .record-actions { justify-content: flex-end; }
 .related-list { list-style: none; display: flex; flex-wrap: wrap; gap: .6rem; padding: 0 0 .4rem; }
 .related-link { display: inline-flex; align-items: center; gap: .75rem; max-width: 100%; font-weight: 700; text-decoration: none; }
 .related-list .related-link { padding: .6rem 1rem; border-radius: 10px; background: var(--creme); }
