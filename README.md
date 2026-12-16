@@ -1,5 +1,7 @@
 # Patinhas Felizes Pet Care
 
+[![Acessar o site](https://img.shields.io/badge/Acessar%20o%20site-81502E?style=for-the-badge&logo=render&logoColor=white)](https://patinhas-felizes.onrender.com/login)
+
 O Patinhas Felizes é um sistema de agendamento de banho e tosa desenvolvido como projeto integrador de Back-End do SENAI. A equipe do pet shop usa o painel para cadastrar animais e seus responsáveis, consultar a disponibilidade das bancadas e registrar os produtos e serviços de cada atendimento.
 
 [Como funciona](#como-funciona) · [Instalação](#instalação) · [Primeira reserva](#primeira-reserva) · [Postman](#postman) · [API](#api) · [Código](#código) · [Testes](#testes) · [Dúvidas frequentes](#dúvidas-frequentes)
