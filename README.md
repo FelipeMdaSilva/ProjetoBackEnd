@@ -297,6 +297,57 @@ Use o formato `AAAA-MM-DDTHH:mm` no horário de São Paulo. O campo `itens` acei
 
 O projeto segue o padrão MVC do Laravel 13. Os **models** representam os dados, os **controllers** coordenam as requisições e as **views** exibem as páginas do painel. A criação de reservas fica em um serviço compartilhado pelo painel e pela API.
 
+### Principais pastas e arquivos
+
+```text
+ProjetoBackEnd/
+├── app/
+│   ├── Http/
+│   │   ├── Controllers/
+│   │   │   ├── Api/
+│   │   │   │   ├── AgendamentoController.php
+│   │   │   │   ├── ConsultaController.php
+│   │   │   │   └── TokenController.php
+│   │   │   ├── AgendamentoController.php
+│   │   │   ├── Controller.php
+│   │   │   ├── ItemCatalogoController.php
+│   │   │   ├── LoginController.php
+│   │   │   ├── PetController.php
+│   │   │   └── TutorController.php
+│   │   ├── Requests/
+│   │   └── Resources/
+│   ├── Models/
+│   │   ├── Agendamento.php
+│   │   ├── Bancada.php
+│   │   ├── ItemAgendamento.php
+│   │   ├── ItemCatalogo.php
+│   │   ├── Pet.php
+│   │   ├── Tutor.php
+│   │   └── User.php
+│   └── Services/
+│       └── CriarAgendamento.php
+├── database/
+│   ├── factories/
+│   ├── migrations/
+│   └── seeders/
+├── resources/
+│   └── views/
+│       ├── agendamentos/
+│       ├── catalogo/
+│       ├── layouts/
+│       ├── pets/
+│       ├── tutores/
+│       └── login.blade.php
+├── routes/
+│   ├── api.php
+│   ├── console.php
+│   └── web.php
+└── tests/
+    └── Feature/
+```
+
+### Onde encontrar cada parte do sistema
+
 | Caminho | Responsabilidade |
 | --- | --- |
 | [routes/web.php](routes/web.php) e [routes/api.php](routes/api.php) | Definem os endereços, os métodos HTTP e as restrições de acesso. |
