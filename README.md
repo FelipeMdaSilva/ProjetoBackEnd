@@ -1,19 +1,40 @@
 # 🐾 Patinhas Felizes Pet Care
 
-Projeto integrador do SENAI para gerenciar um pet shop. Pelo painel, a equipe cadastra tutores e pets, organiza o catálogo e acompanha os atendimentos de banho e tosa. A API permite consultar os dados e criar reservas com as mesmas regras do painel.
+O **Patinhas Felizes** é um sistema de gestão de banho e tosa desenvolvido como projeto integrador de Back-End do SENAI. A equipe do pet shop usa o painel para identificar o animal e seu responsável, consultar horários disponíveis e acompanhar cada atendimento até a conclusão ou o cancelamento.
 
-[Instalação](#instalação) · [Primeiro atendimento](#primeiro-atendimento) · [Postman](#postman) · [API](#api) · [Código](#código) · [Testes](#testes) · [Dúvidas frequentes](#dúvidas-frequentes)
+[Como funciona](#como-funciona) · [Instalação](#instalação) · [Primeiro atendimento](#primeiro-atendimento) · [Postman](#postman) · [API](#api) · [Código](#código) · [Testes](#testes) · [Dúvidas frequentes](#dúvidas-frequentes) · [Render](#hospedar-a-demonstração-no-render)
 
-## O que você pode fazer
+## O problema do pet shop
+
+No cenário proposto pelo SENAI, o pet shop cresceu e a equipe continuou anotando os horários em cadernos e conversas de WhatsApp. Para confirmar uma reserva, o atendente precisava procurar a ficha do animal, conferir os serviços combinados e descobrir quando a bancada ficaria livre. Com as informações espalhadas, era fácil confundir os dados de dois pets ou reservar a mesma bancada duas vezes.
+
+O projeto reúne essas informações em uma agenda compartilhada. Ao abrir um atendimento, a equipe consegue conferir quem é o tutor, quais itens foram escolhidos, quanto cobrar e a que horas o serviço termina.
+
+## Como funciona
 
 | Área | Funcionalidades |
 | --- | --- |
 | Tutores | Cadastrar, buscar, editar e excluir responsáveis pelos pets. |
-| Pets | Cadastrar animais, associar cada um a um tutor e consultar seus dados. |
+| Pets | Registrar nome, espécie, raça e porte. Cada pet tem um tutor, que pode ser responsável por vários animais. |
 | Catálogo | Cadastrar produtos com estoque e serviços com duração. Filtrar por tipo, categoria e status ativo ou inativo, além de ordenar por preço. |
 | Agenda | Buscar por pet, tutor ou data, consultar horários ocupados e acompanhar o status dos atendimentos. |
 
-Uma **bancada** é o espaço onde o pet recebe o atendimento. O banco começa com duas bancadas. Elas podem atender pets diferentes ao mesmo tempo.
+### Dois pets podem ser atendidos às 9h?
+
+Sim. Cada **bancada** é um espaço de atendimento e o pet shop tem duas. Os [dados de demonstração](database/seeders/AgendamentoSeeder.php) incluem estas reservas para a manhã seguinte à primeira execução do seeder.
+
+| Pet | Bancada | Serviços | Produto adicional | Horário | Total |
+| --- | --- | --- | --- | --- | ---: |
+| Luna | 1 | Banho e tosa higiênica | Shampoo neutro | 9h às 10h | R$ 100,00 |
+| Toby | 2 | Banho e corte de unhas | — | 9h às 9h55 | R$ 65,00 |
+
+Se outro tutor pedir um banho às 9h30, as duas bancadas ainda estarão ocupadas. Entre as duas bancadas, a primeira vaga começa às **9h55 na bancada 2**. A Luna, porém, só pode iniciar outro atendimento às 10h, quando termina a reserva dela. O sistema verifica tanto a disponibilidade da bancada quanto a do animal durante todo o intervalo.
+
+### Painel e API
+
+A equipe entra no painel com e-mail e senha. Uma aplicação externa pode consultar os pets e o catálogo ou criar uma reserva pela API usando um token do Laravel Sanctum. Para ver essa integração, crie um agendamento pelo [Postman](#postman) e procure a data retornada na agenda do painel.
+
+Os dois caminhos usam o mesmo [serviço de agendamento](app/Services/CriarAgendamento.php). Ele calcula o preço e o horário final, verifica conflitos e salva a reserva junto com seus itens em uma única transação. Se a gravação de um item falhar, o banco desfaz a reserva inteira.
 
 ## Instalação
 
@@ -37,11 +58,10 @@ composer --version
 ```sh
 git clone https://github.com/FelipeMdaSilva/ProjetoBackEnd.git
 cd ProjetoBackEnd
-git switch Daniel
 composer install
 ```
 
-O comando `git switch Daniel` seleciona a versão documentada nesta branch. Para usar a branch padrão, pule essa linha. Se já baixou o projeto, execute `composer install` na pasta que contém o arquivo `artisan`.
+O Git baixa a versão da branch principal (`master`) por padrão. Se já baixou o projeto, execute `composer install` na pasta que contém o arquivo `artisan`.
 
 ### 3. Configure o banco e o ambiente
 
@@ -102,9 +122,9 @@ Se já criou as tabelas e quer preencher o painel de demonstração, execute `ph
 ## Primeiro atendimento
 
 1. Em **Tutores**, cadastre um responsável com telefone e DDD.
-2. Em **Pets**, cadastre a Luna e selecione o tutor que acabou de criar.
+2. Em **Pets**, cadastre a Amora e selecione o tutor que acabou de criar.
 3. No **Catálogo**, localize os três itens de exemplo abaixo e confira se estão ativos.
-4. Na **Agenda**, escolha a Luna, uma bancada livre e uma data futura às 14h. Selecione os três itens e salve.
+4. Na **Agenda**, escolha a Amora, uma bancada livre e uma data futura às 14h. Selecione os três itens e salve.
 5. Abra o atendimento e confira o horário final, o total e o status inicial.
 
 | Item de exemplo | Duração | Preço |
@@ -118,7 +138,7 @@ A reserva vai **das 14h às 15h**. O produto entra no preço e apenas os serviç
 
 ### Como verificar as regras da agenda
 
-- Tente reservar a mesma bancada às 14h30. O sistema bloqueia a sobreposição. O mesmo vale para a Luna em outra bancada.
+- Tente reservar a mesma bancada às 14h30. O sistema bloqueia a sobreposição. O mesmo vale para a Amora em outra bancada.
 - Às 15h, o intervalo anterior já terminou. Uma nova reserva pode começar se não houver outro conflito.
 - Cada reserva exige pelo menos um serviço ativo. Produtos são opcionais. A duração máxima é de 24 horas.
 - O fluxo é **Pendente → Confirmado → Concluído**. É possível cancelar enquanto estiver pendente ou confirmado. O cancelamento libera o horário e preserva o histórico.
